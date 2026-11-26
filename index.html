@@ -293,9 +293,6 @@ footer p{margin:0}
         <div class="r"><span>est. time</span><b id="rTime">~3 min</b></div>
       </div>
 
-      <div class="warn compact"><b style="color:var(--warn)">manual custodial deposit.</b> not an automatic bridge or official LayerZero product — you're trusting the operator to deliver. <a href="about.html" class="wlink">how it works &amp; full terms →</a></div>
-      <label class="ack"><input id="ack" type="checkbox" /><span>I understand and accept the <a href="about.html" class="wlink">terms</a> — this is a custodial deposit.</span></label>
-
       <button id="bridgeBtn" class="cta" disabled>enter an amount</button>
       <p id="bMsg" class="tmsg"></p>
     </div>
@@ -570,7 +567,6 @@ function renderRoute(){
   else if(!(amt>0)){b.disabled=true;b.textContent="enter an amount";}
   else if(below){b.disabled=true;b.textContent=`minimum ${CFG.MIN} ZRO`;}
   else if(S.bal!=null && amt>S.bal){b.disabled=true;b.textContent="insufficient ZRO";}
-  else if(!$("#ack").checked){b.disabled=true;b.textContent="confirm the notice above";}
   else{b.disabled=false;b.textContent="continue";}
 }
 
@@ -700,7 +696,7 @@ async function sendTransfer(){
     await recordOp({id:txHash,txHash,from:S.account,sender:shorten(S.account),chain:S.chain,token:"ZRO",amount:amt,to,destChain:CFG.dest,status:"received",createdAt:Date.now()});
     closeConfirm();
     msg($("#bMsg"),`sent — tx ${shorten(txHash)}. waiting for on-chain confirmation…`,"ok");
-    $("#amount").value="";$("#ack").checked=false; render();
+    $("#amount").value=""; render();
     watchReceipt(txHash);
   }catch(err){ $("#cfSign").disabled=false;
     $("#cfNote").textContent=err.code===4001?"transfer rejected in your wallet":(err.message||"transfer failed"); }
@@ -760,7 +756,6 @@ window.addEventListener("resize",()=>menuOpen&&closeMenu());
 $("#netBtn").onclick=e=>{e.stopPropagation();openMenu($("#netBtn"));};
 $("#fromChain").onclick=e=>{e.stopPropagation();openMenu($("#fromChain"));};
 $("#amount").oninput=renderRoute;
-$("#ack").onchange=renderRoute;
 $("#maxBtn").onclick=()=>{$("#amount").value=S.bal||"";renderRoute();};
 $("#bridgeBtn").onclick=doBridge;
 $("#cfSign").onclick=sendTransfer;
