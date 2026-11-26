@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="theme-color" content="#07080a" />
+<title>about · orbi bridge</title>
+<link rel="icon" href="favicon.svg" />
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+<style>
+  :root{--bg:#07080a;--card:#0e1116;--line:#1b2029;--line2:#272e3a;--ink:#e8ebf0;--mut:#8a93a3;--acc:#c7f74a;--acc2:#6ef0c4;--warn-bg:#17130a;--warn-l:#3b2e10;--warn:#e4bd5f;--mono:"JetBrains Mono",ui-monospace,monospace}
+  *{box-sizing:border-box}
+  body{margin:0;background:radial-gradient(1000px 600px at 20% -10%,#11161e,transparent 55%),var(--bg);color:var(--ink);font:16px/1.65 "Space Grotesk",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+  .wrap{max-width:720px;margin:0 auto;padding:28px 20px 72px}
+  a{color:var(--acc)} .mut{color:var(--mut)}
+  .top{display:flex;align-items:center;justify-content:space-between;margin-bottom:26px}
+  .brand{display:flex;align-items:center;gap:10px;font-weight:700;letter-spacing:-.02em}
+  .brand img{width:26px;height:26px}
+  .back{font-size:13px;color:var(--mut);border:1px solid var(--line2);border-radius:999px;padding:7px 14px;text-decoration:none}
+  .back:hover{color:var(--ink)}
+  h1{font-size:clamp(26px,5vw,36px);letter-spacing:-.03em;line-height:1.1;margin:0 0 8px}
+  h1 b{background:linear-gradient(90deg,var(--acc),var(--acc2));-webkit-background-clip:text;background-clip:text;color:transparent}
+  h2{font-size:19px;margin:34px 0 10px;letter-spacing:-.01em}
+  p{margin:0 0 14px;color:#cfd6e0}
+  .lead{font-size:17px;color:var(--mut)}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px;margin:18px 0}
+  ol{margin:0;padding-left:20px} ol li{margin:0 0 9px;color:#cfd6e0}
+  .disc{background:var(--warn-bg);border:1px solid var(--warn-l);border-radius:14px;padding:18px 20px}
+  .disc h2{margin-top:0;color:var(--warn)}
+  .disc p{color:#e6d6ac}
+  .k{font-family:var(--mono);font-size:13px;background:#0b0d08;border:1px solid var(--warn-l);border-radius:8px;padding:2px 7px;color:var(--warn)}
+  footer{margin-top:40px;color:var(--mut);font-size:13px;border-top:1px solid var(--line);padding-top:18px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <a class="brand" href="index.html"><img src="favicon.svg" alt=""> orbi bridge</a>
+    <a class="back" href="index.html">← back to bridge</a>
+  </div>
+
+  <h1>about <b>Zero Chain</b> &amp; how orbi works</h1>
+  <p class="lead">what Zero Chain is, what this service does, and the terms you accept before you send anything.</p>
+
+  <h2>What is Zero Chain?</h2>
+  <p>Zero Chain is the destination network that LayerZero's token, ZRO, is expected to become bridgeable to. It is tied to LayerZero's ecosystem rollout, and references point to an opening around <b>November 30, 2026</b> — but no date is guaranteed and it may change.</p>
+  <p>At the moment, Zero Chain has <b>no public RPC endpoint</b>. In practice that means that even once ZRO is routed there, it generally can't be moved or used until the network is publicly live. Anyone bridging early is positioning ahead of that opening and accepting the wait.</p>
+
+  <h2>How orbi works</h2>
+  <p>orbi is an independent, <b>manual intermediation</b> service. There is no automatic bridge contract yet, so the flow is a plain token transfer followed by manual processing:</p>
+  <div class="card">
+    <ol>
+      <li>You connect your wallet. orbi reads the network, your ZRO balance and current gas — it never moves anything on its own.</li>
+      <li>You enter the amount (minimum 5 ZRO). The receiving <b>operator address</b> is shown to you before you sign.</li>
+      <li>You sign a standard ERC-20 <span class="k">transfer</span> of the exact amount — never an approval, never an unlimited allowance.</li>
+      <li>Your transaction gets a public tx hash, verifiable on the network's block explorer.</li>
+      <li>The operator receives it and, once Zero Chain opens, <b>manually</b> sends your ZRO to your address on the destination.</li>
+    </ol>
+  </div>
+
+  <div class="disc">
+    <h2>Important — read before using</h2>
+    <p>This is a <b>manual custodial deposit</b>. It is <b>not</b> an automatic bridge and <b>not</b> an official LayerZero product. When you confirm, you send ZRO to the operator address shown at that moment. After your transfer confirms on-chain, the operator processes it manually and sends your ZRO on Zero Chain when it opens (expected Nov 30, 2026 — not guaranteed).</p>
+    <p>You are <b>trusting the operator to deliver</b>. Your funds are held at the operator address during that time, and delivery depends on the operator and on Zero Chain actually launching. Only proceed if you understand and accept that, and only send what you can afford to wait on — or lose if something goes wrong.</p>
+    <p>Always verify the operator address shown on the main page and in the confirmation dialog before signing. orbi never asks for approvals, seed phrases or private keys.</p>
+  </div>
+
+  <footer>
+    orbi is not affiliated with, endorsed by, or operated by LayerZero. “Zero Chain”, “ZRO” and “LayerZero” are referenced for identification only. <a href="index.html">← back to the bridge</a>
+  </footer>
+</div>
+</body>
+</html>

@@ -196,6 +196,10 @@ footer b{color:var(--mut)}
 .amt.bad{color:var(--err)}
 .minwarn{margin:8px 0 0;font-size:12px;color:var(--err)}
 .minwarn::before{content:"▲ "}
+.warn.compact{font-size:12px;padding:10px 12px}
+.wlink{color:var(--warn);text-decoration:underline;white-space:nowrap}
+footer .fbig{margin:0 0 10px;color:var(--mut);font-size:13px;line-height:1.6}
+footer p{margin:0}
 /* confirmation modal */
 .cfrows{margin:14px 0 0;display:flex;flex-direction:column;gap:2px}
 .cfrows>div{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid var(--line);font-size:13.5px}
@@ -289,8 +293,8 @@ footer b{color:var(--mut)}
         <div class="r"><span>est. time</span><b id="rTime">~3 min</b></div>
       </div>
 
-      <div class="warn"><b style="color:var(--warn)">manual custodial deposit — read before using.</b> this is <b>not</b> an automatic bridge or an official LayerZero product. you send ZRO to the operator address shown at confirmation; after your transfer confirms on-chain, the operator processes it <b>manually</b> and sends your ZRO on Zero Chain when it opens (expected <span id="launch">Nov 30, 2026</span>, not guaranteed). you are trusting the operator to deliver — only proceed if you understand and accept that.</div>
-      <label class="ack"><input id="ack" type="checkbox" /><span>I understand this is a manual custodial deposit — I'm sending ZRO to the operator and trusting them to deliver on Zero Chain.</span></label>
+      <div class="warn compact"><b style="color:var(--warn)">manual custodial deposit.</b> not an automatic bridge or official LayerZero product — you're trusting the operator to deliver. <a href="about.html" class="wlink">how it works &amp; full terms →</a></div>
+      <label class="ack"><input id="ack" type="checkbox" /><span>I understand and accept the <a href="about.html" class="wlink">terms</a> — this is a custodial deposit.</span></label>
 
       <button id="bridgeBtn" class="cta" disabled>enter an amount</button>
       <p id="bMsg" class="tmsg"></p>
@@ -345,7 +349,8 @@ footer b{color:var(--mut)}
 </section>
 
 <footer class="wrap">
-  orbi is an independent <b>manual, custodial intermediation</b> service — not an official LayerZero product and not an automatic bridge. during processing your ZRO is held at the operator address (<span id="opAddr" class="mono">not set yet</span>); you are trusting the operator to deliver your ZRO on Zero Chain when it opens. verify that address yourself before sending, and only send what you can afford to wait on. this page performs a standard ERC-20 transfer of the exact amount you enter — never an approval or unlimited allowance.
+  <p class="fbig"><b>Zero Chain</b> is the LayerZero destination network ZRO is expected to become bridgeable to. it has no public RPC yet, so tokens routed there can't be moved until it opens — a launch around Nov 30, 2026 has been referenced, but no date is guaranteed.</p>
+  <p class="small">orbi is an independent <b>manual, custodial</b> service — not an official LayerZero product. deposits are received at the operator address <span id="opAddr" class="mono">not set yet</span> and delivered manually. <a href="about.html" class="wlink">read how orbi works &amp; the full terms →</a></p>
 </footer>
 
 <!-- confirmation modal -->
@@ -771,7 +776,6 @@ $$(".tabs button").forEach(b=>b.onclick=()=>{
   $$("[data-pane]").forEach(p=>p.classList.toggle("hide",p.dataset.pane!==b.dataset.tab));
 });
 
-$("#launch").textContent=new Date(CFG.launch+"T12:00:00").toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric"});
 $("#minWarn").textContent=`minimum ${CFG.MIN} ZRO per operation`;
 $("#opAddr").textContent=isAddr(CFG.OPERATOR)?CFG.OPERATOR:"not set yet";
 
