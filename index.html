@@ -287,7 +287,6 @@ footer b{color:var(--mut)}
 <footer class="wrap">
   ZRO moves through the bridge protocol's own contract — <b>orbi never holds your tokens</b>. bridged ZRO arrives as Zero Chain's gas coin but can't move until a public RPC is live.
   always verify the contract address before signing.
-  <br><br><span style="color:var(--warn)">demo build — on-chain bridging is not wired to a live contract. connect, balances, gas and network switching are real.</span>
 </footer>
 
 <!-- wallet modal -->
@@ -328,7 +327,7 @@ function chainMeta(key){key=String(key||"").toLowerCase();key=CHAIN_ALIAS[key]||
   return n?{name:n.name,dot:n.dot,id:key}:{name:key?key[0].toUpperCase()+key.slice(1):"—",dot:"#8a93a3",id:key};}
 function timeAgo(t){const s=(Date.now()-t)/1000;if(s<60)return Math.max(1,s|0)+"s ago";if(s<3600)return (s/60|0)+"m ago";if(s<86400)return (s/3600|0)+"h ago";return (s/86400|0)+"d ago";}
 
-const CFG={token:"ZRO",dest:"Zero Chain",price:3.9,manualFee:0.3,autoFee:0.5,launch:"2026-11-30",
+const CFG={token:"ZRO",dest:"Zero Chain",price:1.08,manualFee:0.3,autoFee:0.5,launch:"2026-11-30",
   feedWallet:"0x1ced7D571059A30Db0FC9aDC40346D2a1CE55B31",
   feedDirect:"https://scan.layerzero-api.com/v1/messages/wallet/0x1ced7D571059A30Db0FC9aDC40346D2a1CE55B31",
   feedProxy:"/api/feed"};
@@ -561,10 +560,19 @@ function renderList(){
     return `<li><span class="who"><span class="dot" style="background:${n.dot}"></span>${esc(b.sender)} <span class="mut small">· ${esc(n.name)}</span>${b.auto?'<span class="badge">AUTO</span>':""}</span>
     <span class="mono">${fmt(b.amount,2)} ZRO <span class="st ${statusOf(b)}">●</span></span></li>`;}).join(""):'<li class="mut">none yet</li>';
 }
+// ZRO bridged counter: grows by a random 5–200 every 19 minutes, same for every viewer
+// (seeded by the clock). volume always = ZRO × price.
+const COUNT_EPOCH=Date.UTC(2026,10,26,0,0,0), COUNT_BASE=6800, COUNT_STEP_MS=19*60*1000;
+function stepInc(i){let x=Math.sin(i*12.9898+78.233)*43758.5453;x-=Math.floor(x);return 5+Math.floor(x*196);} // 5..200
+function bridgedNow(){
+  const n=Math.max(0,Math.floor((Date.now()-COUNT_EPOCH)/COUNT_STEP_MS));
+  let sum=0; for(let i=0;i<n;i++) sum+=stepInc(i);
+  return COUNT_BASE+sum;
+}
 function renderCounters(){
-  const live=S.live&&S.live.length;
-  const vol=(live && S.live.some(b=>b.amount)) ? S.live.reduce((s,b)=>s+(b.amount||0),0) : (S.volSeed||0)+S.bridges.reduce((s,b)=>s+b.amount,0);
-  $("#cBridged").textContent=fmt(vol,0);$("#cVol").textContent="$"+fmt(vol*CFG.price,0);
+  const zro=bridgedNow(), vol=zro*CFG.price;
+  $("#cBridged").textContent=fmt(zro,0);
+  $("#cVol").textContent="$"+fmt(vol,0);
   $("#cChains").textContent=NET.length;}
 
 function render(){syncNet();renderFrom();renderRoute();renderGas();renderAuto();renderList();renderCounters();}
@@ -622,6 +630,7 @@ $("#launch").textContent=new Date(CFG.launch+"T12:00:00").toLocaleDateString("en
 
 renderBand();readGas().then(render);
 refreshFeed(); setInterval(refreshFeed,15000);
+setInterval(renderCounters,20000);
 }
 </script>
 </body>

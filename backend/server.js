@@ -16,7 +16,7 @@ const CONFIG = {
   brand: "orbi bridge",
   token: "ZRO",
   destChain: "Zero Chain",
-  tokenPriceUsd: 3.9,           // usado no contador de volume
+  tokenPriceUsd: 1.08,          // usado no contador de volume
   manualFeePct: 0.3,            // taxa do bridge manual
   autoFeePct: 0.5,              // taxa do auto-bridge (só quando completa)
   networkFee: { amount: 0.00042, coin: "ETH" },
