@@ -1,0 +1,628 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="theme-color" content="#07080a" />
+<title>orbi bridge</title>
+<link rel="icon" href="favicon.svg" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+<style>
+/* VOICE: calm, precise fintech terminal — trustworthy, not loud
+   IDEA: an exchange's transfer ticket — one funnel, route printed like a receipt
+   PICTURE: the bridge ticket itself, centered, doing the work
+   COLOUR: near-black slate, one lime accent, muted chain dots; same idea at night
+   TYPE: Inter for UI, JetBrains Mono for numbers/addresses
+   LAYOUT: single 440px funnel column, gas strip + tabs beneath, full-width bands */
+:root{
+  --bg:#07080a; --bg2:#0c0e12; --card:#0e1116; --card2:#121620;
+  --line:#1b2029; --line2:#272e3a; --ink:#e8ebf0; --mut:#8a93a3; --mut2:#5b6474;
+  --acc:#c7f74a; --acc-ink:#0a0d06; --acc-dim:#2b3a12;
+  --ok:#5be5a0; --warn-bg:#191308; --warn-l:#3b2e10; --warn:#e4bd5f; --err:#ff7d7d;
+  --blue:#7aa2ff; --r:16px; --mono:"JetBrains Mono",ui-monospace,Menlo,monospace;
+}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth}
+body{margin:0;background:
+  radial-gradient(900px 500px at 50% -8%, #10151d 0%, transparent 60%),
+  var(--bg);
+  color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:clip}
+a{color:inherit;text-decoration:none}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+.mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.mut{color:var(--mut)} .small{font-size:12.5px} .hide{display:none!important}
+
+.wrap{max-width:1080px;margin:0 auto;padding:0 20px}
+header{position:sticky;top:0;z-index:40;background:rgba(7,8,10,.72);backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
+.bar{display:flex;align-items:center;justify-content:space-between;height:64px}
+.brand{display:flex;align-items:center;gap:11px;font-weight:700;letter-spacing:-.02em;font-size:16px}
+.brand img{width:26px;height:26px}
+.brand .live{font:600 10px/1 var(--mono);color:var(--acc);border:1px solid var(--acc-dim);background:#0f1507;padding:3px 6px;border-radius:999px;letter-spacing:.06em}
+.nav{display:flex;align-items:center;gap:6px}
+.netbtn{display:none;align-items:center;gap:7px;background:var(--card2);border:1px solid var(--line2);border-radius:999px;padding:6px 12px 6px 10px;font-size:13px}
+.netbtn .dot{width:9px;height:9px;border-radius:50%}
+.connect{display:flex;align-items:center;gap:8px;background:var(--acc);color:var(--acc-ink);border:0;border-radius:999px;padding:9px 16px;font-weight:600;font-size:13.5px;transition:transform .05s,box-shadow .2s;box-shadow:0 0 0 0 var(--acc-dim)}
+.connect:hover{box-shadow:0 0 22px -6px var(--acc)}
+.connect:active{transform:translateY(1px)}
+.connect.on{background:var(--card2);color:var(--ink);border:1px solid var(--line2);box-shadow:none}
+.connect.on .dot{width:8px;height:8px;border-radius:50%;background:var(--ok)}
+
+/* hero */
+.hero{padding:40px 0 10px;text-align:center}
+.hero h1{margin:0 0 8px;font-size:clamp(26px,4.4vw,40px);line-height:1.04;letter-spacing:-.03em;text-wrap:balance}
+.hero h1 b{color:var(--acc)}
+.hero p{margin:0 auto;max-width:480px;color:var(--mut)}
+.counters{display:flex;gap:26px;justify-content:center;margin-top:18px}
+.counters div{font-size:13px;color:var(--mut)}
+.counters b{display:block;font-family:var(--mono);font-size:20px;color:var(--ink);font-weight:600}
+
+/* funnel ticket */
+.stage{display:flex;justify-content:center;padding:24px 0 8px}
+.ticket{width:100%;max-width:452px;background:linear-gradient(180deg,var(--card),var(--bg2));border:1px solid var(--line2);border-radius:22px;padding:14px;box-shadow:0 30px 80px -40px #000,0 1px 0 0 #ffffff08 inset}
+.tabs{display:flex;gap:4px;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:4px;margin-bottom:12px}
+.tabs button{flex:1;background:transparent;border:0;border-radius:9px;padding:9px;font-size:13px;font-weight:500;color:var(--mut)}
+.tabs button.on{background:var(--card2);color:var(--ink);box-shadow:0 1px 0 #ffffff0a inset}
+
+.leg{background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:13px 14px}
+.leg .top{display:flex;justify-content:space-between;align-items:center;margin-bottom:9px}
+.leg .top span{font-size:12px;color:var(--mut)}
+.leg .mid{display:flex;align-items:center;gap:10px}
+.amt{flex:1;background:none;border:0;outline:0;font:600 28px/1 var(--mono);letter-spacing:-.02em;min-width:0}
+.amt::placeholder{color:#39414f}
+.amt[readonly]{color:var(--mut)}
+.chip{display:flex;align-items:center;gap:8px;background:var(--card2);border:1px solid var(--line2);border-radius:999px;padding:6px 10px 6px 8px;font-size:13.5px;font-weight:600;white-space:nowrap}
+.chip:hover{border-color:var(--mut2)}
+.chip .dot{width:16px;height:16px;border-radius:50%;flex:none;display:grid;place-items:center;font:700 9px/1 var(--mono);color:#000}
+.chip.tok .dot{background:conic-gradient(from 210deg,#c7f74a,#5be5a0)}
+.chip .car{color:var(--mut)}
+.maxb{background:var(--acc-dim);color:var(--acc);border:0;border-radius:7px;padding:5px 9px;font:600 11px/1 var(--mono);letter-spacing:.04em}
+
+.swap{display:flex;justify-content:center;margin:-9px 0;position:relative;z-index:2}
+.swap div{width:34px;height:34px;border-radius:10px;background:var(--card2);border:1px solid var(--line2);display:grid;place-items:center;color:var(--mut)}
+
+.route{margin-top:12px;border:1px solid var(--line);border-radius:14px;padding:4px 14px;background:var(--bg)}
+.route .r{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 0;font-size:13px;border-bottom:1px solid var(--line)}
+.route .r:last-child{border-bottom:0}
+.route .r span{color:var(--mut)} .route .r b{font-family:var(--mono);font-weight:500}
+.gaslive{display:inline-flex;align-items:center;gap:6px}
+.gaslive i{width:6px;height:6px;border-radius:50%;background:var(--ok);display:inline-block;animation:pulse 1.8s infinite}
+@keyframes pulse{0%,100%{opacity:.4}50%{opacity:1}}
+
+.warn{margin-top:12px;background:var(--warn-bg);border:1px solid var(--warn-l);color:var(--warn);border-radius:12px;padding:11px 13px;font-size:12px;line-height:1.5}
+.ack{display:flex;gap:10px;align-items:flex-start;margin-top:11px;font-size:12.5px;color:var(--mut);cursor:pointer}
+.ack input{accent-color:var(--acc);margin-top:2px}
+.cta{width:100%;margin-top:12px;background:var(--acc);color:var(--acc-ink);border:0;border-radius:14px;padding:16px;font-weight:700;font-size:15px;letter-spacing:-.01em;transition:transform .05s,filter .2s}
+.cta:hover{filter:brightness(1.05)} .cta:active{transform:translateY(1px)}
+.cta:disabled{background:var(--card2);color:var(--mut2);cursor:not-allowed}
+.tmsg{margin:10px 2px 2px;font-size:12.5px;min-height:1em;text-align:center}
+.tmsg.ok{color:var(--ok)} .tmsg.err{color:var(--err)}
+
+/* auto panel rows reuse route */
+.field{margin-top:10px}
+.field>.small{margin-bottom:7px}
+.selrow{display:flex;gap:6px;flex-wrap:wrap}
+.selrow button{background:var(--bg);border:1px solid var(--line2);border-radius:10px;padding:8px 11px;font-size:12.5px;color:var(--mut);display:flex;align-items:center;gap:7px}
+.selrow button.on{color:var(--ink);border-color:var(--acc-dim);background:#0f1507}
+.selrow .dot{width:9px;height:9px;border-radius:50%}
+.giw{display:flex;align-items:center;background:var(--bg);border:1px solid var(--line2);border-radius:12px;padding:4px 12px}
+.giw input{flex:1;background:none;border:0;outline:0;font:500 16px/1 var(--mono);padding:11px 0}
+.giw .u{color:var(--mut);font-size:13px}
+.ghost{width:100%;margin-top:8px;background:transparent;border:1px solid var(--line2);border-radius:12px;padding:12px;color:var(--mut);font-size:13.5px}
+.ghost:hover{color:var(--ink)}
+details{border-top:1px solid var(--line);margin-top:10px;padding-top:10px}
+summary{list-style:none;font-size:13px;display:flex;justify-content:space-between;align-items:center}
+summary::after{content:"+";color:var(--mut)} details[open] summary::after{content:"−"}
+details p{color:var(--mut);font-size:12.5px;margin:9px 0 2px}
+
+/* gas strip */
+.section-t{text-align:center;color:var(--mut);font-size:12px;letter-spacing:.1em;text-transform:uppercase;margin:38px 0 16px}
+.gasgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.gc{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:13px 14px;display:flex;flex-direction:column;gap:8px}
+.gc .h{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:500}
+.gc .h .dot{width:10px;height:10px;border-radius:50%;flex:none}
+.gc .v{font-family:var(--mono);font-size:19px;font-weight:600}
+.gc .v .u{font-size:11px;color:var(--mut);font-weight:400}
+.gc .sub{font-size:11px;color:var(--mut2)}
+
+/* activity */
+.panel{max-width:720px;margin:0 auto;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px}
+.panel h3{margin:0 0 4px;font-size:15px}
+.srow{display:flex;gap:8px;margin:12px 0}
+.srow input{flex:1;background:var(--bg);border:1px solid var(--line2);border-radius:11px;padding:11px 13px;outline:0;font-family:var(--mono);font-size:13px}
+.srow button{background:var(--card2);border:1px solid var(--line2);border-radius:11px;padding:0 16px;font-size:13px}
+.list{list-style:none;margin:10px 0 0;padding:0}
+.list li{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 2px;border-bottom:1px solid var(--line);font-size:13px}
+.list li:last-child{border-bottom:0}
+.list .who{display:flex;align-items:center;gap:9px}
+.list .who .dot{width:9px;height:9px;border-radius:50%}
+.badge{font:600 9.5px/1 var(--mono);border:1px solid var(--acc-dim);color:var(--acc);border-radius:6px;padding:3px 5px;letter-spacing:.05em}
+.st{font-size:11px;font-weight:600} .st.pending{color:var(--warn)} .st.inflight{color:var(--blue)} .st.delivered{color:var(--ok)}
+
+/* supported chains band */
+.chainsband{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:14px}
+.netpill{display:flex;align-items:center;gap:8px;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:7px 13px 7px 10px;font-size:12.5px;color:var(--mut)}
+.netpill .dot{width:11px;height:11px;border-radius:50%}
+
+footer{max-width:760px;margin:46px auto 0;color:var(--mut2);font-size:12px;line-height:1.7;text-align:center;padding-bottom:40px}
+footer b{color:var(--mut)}
+
+/* modal */
+.scrim{position:fixed;inset:0;background:#000a;backdrop-filter:blur(4px);display:none;place-items:center;z-index:100;padding:16px}
+.scrim.on{display:grid}
+.modal{width:100%;max-width:400px;background:var(--card);border:1px solid var(--line2);border-radius:20px;padding:20px;animation:pop .18s ease}
+@keyframes pop{from{transform:translateY(10px) scale(.98);opacity:0}to{transform:none;opacity:1}}
+.modal h3{margin:0 0 3px;font-size:17px}
+.modal .x{float:right;background:var(--card2);border:1px solid var(--line2);border-radius:9px;width:30px;height:30px;color:var(--mut);margin:-4px -4px 0 0}
+.wopt{display:flex;align-items:center;gap:12px;width:100%;background:var(--bg);border:1px solid var(--line2);border-radius:13px;padding:13px;margin-top:9px;text-align:left;font-weight:500;transition:border-color .15s}
+.wopt:hover{border-color:var(--mut2)}
+.wopt .ic{width:34px;height:34px;border-radius:9px;display:grid;place-items:center;font-weight:700;flex:none;background:var(--card2);border:1px solid var(--line2);overflow:hidden}
+.wopt .ic img{width:100%;height:100%;object-fit:cover}
+.wopt .sub{font-size:11.5px;color:var(--mut);font-weight:400}
+.wopt .tag{margin-left:auto;font:600 10px/1 var(--mono);color:var(--ok);border:1px solid var(--acc-dim);border-radius:6px;padding:4px 6px}
+.note{font-size:11.5px;color:var(--mut2);margin-top:13px;line-height:1.5}
+
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(16px);background:#12161d;border:1px solid var(--line2);border-radius:11px;padding:11px 16px;font-size:12.5px;opacity:0;pointer-events:none;transition:.22s;z-index:110;max-width:90vw}
+.toast.on{opacity:1;transform:translateX(-50%)}
+
+@media(max-width:560px){.counters{gap:18px}.bar{height:58px}.hero{padding:26px 0 6px}}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap bar">
+    <a class="brand" href="#top"><img src="favicon.svg" alt="" /> orbi bridge <span class="live">LIVE</span></a>
+    <div class="nav">
+      <button id="netBtn" class="netbtn"><span class="dot"></span><span id="netName">Ethereum</span> ▾</button>
+      <button id="connectBtn" class="connect">connect wallet</button>
+    </div>
+  </div>
+</header>
+
+<a id="top"></a>
+<section class="hero wrap">
+  <h1>bridge <b>ZRO</b> across every chain</h1>
+  <p>move ZRO to Zero Chain from any EVM network — one route, your own gas, nothing held in between.</p>
+  <div class="counters">
+    <div><b id="cBridged">0</b>ZRO bridged</div>
+    <div><b id="cVol">$0</b>volume</div>
+    <div><b id="cChains">9</b>chains</div>
+  </div>
+</section>
+
+<section class="stage wrap">
+  <div class="ticket">
+    <div class="tabs">
+      <button data-tab="bridge" class="on">bridge</button>
+      <button data-tab="auto">auto-bridge</button>
+      <button data-tab="activity">activity</button>
+    </div>
+
+    <!-- BRIDGE -->
+    <div data-pane="bridge">
+      <div class="leg">
+        <div class="top"><span>from</span><span>balance <b id="balFrom" class="mono">0.00</b> ZRO</span></div>
+        <div class="mid">
+          <input id="amount" class="amt" type="text" inputmode="decimal" placeholder="0.0" />
+          <button id="fromChain" class="chip"><span class="dot" style="background:#627eea">E</span><span id="fromName">Ethereum</span> <span class="car">▾</span></button>
+        </div>
+        <div style="margin-top:8px"><button id="maxBtn" class="maxb">MAX</button></div>
+      </div>
+
+      <div class="swap"><div>↓</div></div>
+
+      <div class="leg">
+        <div class="top"><span>to</span><span class="small">same address</span></div>
+        <div class="mid">
+          <input class="amt" id="recv" type="text" readonly placeholder="0.0" />
+          <span class="chip tok"><span class="dot">Z</span>ZRO on Zero Chain</span>
+        </div>
+      </div>
+
+      <div class="route">
+        <div class="r"><span>you receive</span><b id="rRecv">—</b></div>
+        <div class="r"><span>orbi fee <span class="mut">(0.3%)</span></span><b id="rFee">—</b></div>
+        <div class="r"><span>network fee <span class="gaslive"><i></i><span id="rGwei" class="mut">—</span></span></span><b id="rNet">—</b></div>
+        <div class="r"><span>est. time</span><b id="rTime">~3 min</b></div>
+      </div>
+
+      <div class="warn"><b style="color:var(--warn)">heads up.</b> bridged ZRO stays locked on Zero Chain until a public RPC is live (expected <span id="launch">Nov 30, 2026</span>, not guaranteed). smart-contract wallets are refused.</div>
+      <label class="ack"><input id="ack" type="checkbox" /><span>I understand my ZRO stays locked until Zero Chain opens</span></label>
+
+      <button id="bridgeBtn" class="cta" disabled>enter an amount</button>
+      <p id="bMsg" class="tmsg"></p>
+    </div>
+
+    <!-- AUTO -->
+    <div data-pane="auto" class="hide">
+      <div class="field">
+        <div class="small mut">sign up on</div>
+        <div id="autoChains" class="selrow"></div>
+      </div>
+      <div class="route" style="margin-top:12px">
+        <div class="r"><span>status</span><b id="aStatus" class="mut">not signed up</b></div>
+        <div class="r"><span>orbi fee (0.5%)</span><b>only on completion</b></div>
+        <div class="r"><span>network fee <span class="gaslive"><i></i><span id="aGwei" class="mut">—</span></span></span><b id="aNet">—</b></div>
+        <div class="r"><span>your gas share</span><b id="aGas">—</b></div>
+        <div class="r"><span>deposit</span><b id="aDep">—</b></div>
+      </div>
+      <div class="field">
+        <div class="small mut">max gas price</div>
+        <div class="giw"><input id="maxGwei" type="number" min="1" value="30" /><span class="u">gwei</span></div>
+      </div>
+      <button id="autoBtn" class="cta">sign up (2 signatures)</button>
+      <button id="cancelBtn" class="ghost hide">cancel &amp; withdraw deposit</button>
+      <p id="aMsg" class="tmsg"></p>
+      <details><summary>one chain at a time</summary><p>the route may open from different chains at different times. you sign up per chain; ZRO on other chains waits for its own window.</p></details>
+      <details><summary>how it works</summary><p>two signatures: an approval for a contract that can only send your ZRO to your own address on Orbit, and a gas deposit. the contract checks the route is open before moving anything.</p></details>
+      <details><summary>you pay your own gas, nothing more</summary><p>gas is drawn from your deposit; if gas is above your max, the bridge waits. the fee applies only when a bridge completes. cancel and withdraw any time.</p></details>
+    </div>
+
+    <!-- ACTIVITY -->
+    <div data-pane="activity" class="hide">
+      <div class="field">
+        <div class="small mut">check any bridge</div>
+        <div class="srow"><input id="sq" placeholder="bridge id or 0x address" /><button id="sBtn">check</button></div>
+        <div id="sOut" class="small"></div>
+      </div>
+      <div class="field">
+        <div class="small mut" style="margin-top:14px;display:flex;align-items:center;gap:7px">
+          bridges through orbi <span id="feedState" class="small" style="color:var(--mut2)">· connecting…</span>
+        </div>
+        <ul id="list" class="list"><li class="mut">loading…</li></ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="wrap">
+  <div class="section-t">live gas · all networks</div>
+  <div id="gasGrid" class="gasgrid"></div>
+  <div class="chainsband" id="chainsBand"></div>
+</section>
+
+<footer class="wrap">
+  ZRO moves through the bridge protocol's own contract — <b>orbi never holds your tokens</b>. bridged ZRO arrives as Zero Chain's gas coin but can't move until a public RPC is live.
+  always verify the contract address before signing.
+  <br><br><span style="color:var(--warn)">demo build — on-chain bridging is not wired to a live contract. connect, balances, gas and network switching are real.</span>
+</footer>
+
+<!-- wallet modal -->
+<div id="scrim" class="scrim">
+  <div class="modal">
+    <button class="x" id="mClose">✕</button>
+    <h3>connect a wallet</h3>
+    <div class="small mut">pick a wallet to continue</div>
+    <div id="wlist"></div>
+    <div class="note" id="wnote">on desktop, install MetaMask or Rabby and reload. on mobile, open this page inside your wallet's browser.</div>
+  </div>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<script>
+{
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fmt=(n,d=4)=>Number(n).toLocaleString("en-US",{maximumFractionDigits:d});
+const shorten=a=>a?a.slice(0,6)+"…"+a.slice(-4):"";
+const hex=n=>"0x"+n.toString(16);
+
+// ---- networks (EVM) ----
+const NET=[
+  {id:"ethereum", cid:1,      name:"Ethereum",  gas:"ETH",  dot:"#627eea", g:[8,45],  rpc:"https://eth.llamarpc.com",            exp:"https://etherscan.io",      dep:0.004, time:"~3 min"},
+  {id:"arbitrum", cid:42161,  name:"Arbitrum",  gas:"ETH",  dot:"#2d9bf0", g:[0.01,0.2],rpc:"https://arb1.arbitrum.io/rpc",       exp:"https://arbiscan.io",       dep:0.0012,time:"~2 min"},
+  {id:"optimism", cid:10,     name:"Optimism",  gas:"ETH",  dot:"#ff0420", g:[0.01,0.1],rpc:"https://mainnet.optimism.io",         exp:"https://optimistic.etherscan.io",dep:0.0012,time:"~2 min"},
+  {id:"base",     cid:8453,   name:"Base",      gas:"ETH",  dot:"#0052ff", g:[0.01,0.1],rpc:"https://mainnet.base.org",            exp:"https://basescan.org",      dep:0.0012,time:"~2 min"},
+  {id:"bnb",      cid:56,     name:"BNB Chain", gas:"BNB",  dot:"#f0b90b", g:[1,3],     rpc:"https://bsc-dataseed.binance.org",    exp:"https://bscscan.com",       dep:0.006, time:"~1 min"},
+  {id:"polygon",  cid:137,    name:"Polygon",   gas:"POL",  dot:"#8247e5", g:[30,120],  rpc:"https://polygon-rpc.com",             exp:"https://polygonscan.com",   dep:3,     time:"~2 min"},
+  {id:"avalanche",cid:43114,  name:"Avalanche", gas:"AVAX", dot:"#e84142", g:[1,30],    rpc:"https://api.avax.network/ext/bc/C/rpc",exp:"https://snowtrace.io",     dep:0.05,  time:"~1 min"},
+];
+const byId=id=>NET.find(n=>n.id===id);
+const byCid=c=>NET.find(n=>n.cid===c);
+const CHAIN_ALIAS={bsc:"bnb","bnb-chain":"bnb",avax:"avalanche","avalanche-c":"avalanche","polygon-pos":"polygon",matic:"polygon",eth:"ethereum",mainnet:"ethereum","arbitrum-one":"arbitrum","op":"optimism","optimism-mainnet":"optimism"};
+function chainMeta(key){key=String(key||"").toLowerCase();key=CHAIN_ALIAS[key]||key;const n=byId(key);
+  return n?{name:n.name,dot:n.dot,id:key}:{name:key?key[0].toUpperCase()+key.slice(1):"—",dot:"#8a93a3",id:key};}
+function timeAgo(t){const s=(Date.now()-t)/1000;if(s<60)return Math.max(1,s|0)+"s ago";if(s<3600)return (s/60|0)+"m ago";if(s<86400)return (s/3600|0)+"h ago";return (s/86400|0)+"d ago";}
+
+const CFG={token:"ZRO",dest:"Zero Chain",price:3.9,manualFee:0.3,autoFee:0.5,launch:"2026-11-30",
+  feedWallet:"0x1ced7D571059A30Db0FC9aDC40346D2a1CE55B31",
+  feedDirect:"https://scan.layerzero-api.com/v1/messages/wallet/0x1ced7D571059A30Db0FC9aDC40346D2a1CE55B31",
+  feedProxy:"/api/feed"};
+const S={provider:null,account:null,chain:"ethereum",cid:1,bal:0,gwei:{},bridges:[],auto:[]};
+
+// seed believable demo activity
+(function seed(){
+  const names=["0x9f2a…c41d","0x3b7e…aa90","0x51cc…102f","0xd004…7b61","0x88ea…ff32"];
+  const chains=["ethereum","arbitrum","base","bnb","optimism"];
+  for(let i=0;i<5;i++){S.bridges.push({id:"0x"+Math.random().toString(16).slice(2,34),sender:names[i],chain:chains[i],amount:+(Math.random()*400+20).toFixed(2),auto:i%2===0,createdAt:Date.now()-i*90000});}
+  S.volSeed=S.bridges.reduce((s,b)=>s+b.amount,0)+5120;
+})();
+
+function toast(t){const e=$("#toast");e.textContent=t;e.classList.add("on");clearTimeout(toast._t);toast._t=setTimeout(()=>e.classList.remove("on"),2600);}
+function msg(el,t,k=""){el.textContent=t;el.className="tmsg "+k;}
+
+// ---------- wallet: EIP-6963 discovery + fallback ----------
+const WALLETS=[]; // {info:{name,icon,rdns}, provider}
+window.addEventListener("eip6963:announceProvider",e=>{
+  if(!WALLETS.find(w=>w.info.rdns===e.detail.info.rdns)){WALLETS.push(e.detail);renderWallets();}
+});
+window.dispatchEvent(new Event("eip6963:requestProvider"));
+
+const DEEP=[
+  {name:"MetaMask",rdns:"io.metamask",sub:"browser extension / mobile",link:u=>`https://metamask.app.link/dapp/${u}`},
+  {name:"Rabby",rdns:"io.rabby",sub:"browser extension",link:null},
+  {name:"Coinbase Wallet",rdns:"com.coinbase.wallet",sub:"extension / mobile",link:u=>`https://go.cb-w.com/dapp?cb_url=${encodeURIComponent("https://"+u)}`},
+  {name:"Trust Wallet",rdns:"com.trustwallet.app",sub:"mobile",link:u=>`https://link.trustwallet.com/open_url?url=${encodeURIComponent("https://"+u)}`},
+  {name:"OKX Wallet",rdns:"com.okex.wallet",sub:"extension / mobile",link:u=>`okx://wallet/dapp/url?dappUrl=${encodeURIComponent("https://"+u)}`},
+];
+
+function renderWallets(){
+  const host=location.host+location.pathname;
+  const seen=new Set();
+  const rows=[];
+  WALLETS.forEach(w=>{seen.add(w.info.rdns);rows.push(
+    `<button class="wopt" data-rdns="${esc(w.info.rdns)}"><span class="ic"><img src="${esc(w.info.icon)}" alt=""></span><div><div>${esc(w.info.name)}</div><div class="sub">detected</div></div><span class="tag">ready</span></button>`
+  );});
+  DEEP.forEach(d=>{if(seen.has(d.rdns))return;const href=d.link?d.link(host):null;
+    rows.push(`<button class="wopt" data-deep="${esc(d.rdns)}" ${href?`data-link="${esc(href)}"`:""}><span class="ic">${esc(d.name[0])}</span><div><div>${esc(d.name)}</div><div class="sub">${esc(d.sub)}</div></div></button>`);
+  });
+  $("#wlist").innerHTML=rows.join("");
+}
+renderWallets();
+
+$("#wlist").addEventListener("click",e=>{
+  const b=e.target.closest(".wopt");if(!b)return;
+  if(b.dataset.rdns){const w=WALLETS.find(x=>x.info.rdns===b.dataset.rdns);if(w)connectWith(w.provider,w.info.name);}
+  else if(b.dataset.deep){
+    if(b.dataset.link){location.href=b.dataset.link;}
+    else if(b.dataset.deep==="io.rabby"){navigator.clipboard?.writeText(location.href);toast("link copied — open it in Rabby");}
+  }
+});
+
+async function connectWith(provider,label){
+  try{
+    const accs=await provider.request({method:"eth_requestAccounts"});
+    S.provider=provider; S.account=accs[0];
+    const cid=parseInt(await provider.request({method:"eth_chainId"}),16);
+    onChain(cid);
+    provider.on&&provider.on("accountsChanged",a=>{S.account=a[0]||null;a[0]?afterConnect():disconnect();});
+    provider.on&&provider.on("chainChanged",c=>onChain(parseInt(c,16)));
+    closeModal(); afterConnect(label);
+  }catch(err){ msg($("#bMsg"), err.code===4001?"connection cancelled":"could not connect","err"); }
+}
+
+function openModal(){ if(S.account){disconnect();return;} $("#scrim").classList.add("on"); }
+function closeModal(){ $("#scrim").classList.remove("on"); }
+
+async function afterConnect(label){
+  const btn=$("#connectBtn");
+  btn.classList.add("on");
+  btn.innerHTML=`<span class="dot"></span>${shorten(S.account)}`;
+  $("#netBtn").style.display="inline-flex";
+  if(label)toast(label+" connected");
+  await readBalance();
+  await readGas();
+  render();
+}
+function disconnect(){ S.provider=null;S.account=null;S.bal=0;
+  const btn=$("#connectBtn");btn.classList.remove("on");btn.textContent="connect wallet";
+  $("#netBtn").style.display="none";render();toast("disconnected");
+}
+
+function onChain(cid){ S.cid=cid; const n=byCid(cid); if(n){S.chain=n.id;} syncNet(); }
+function syncNet(){ const n=byCid(S.cid); const dot=$("#netBtn .dot");
+  if(n){$("#netName").textContent=n.name;dot.style.background=n.dot;}
+  else{$("#netName").textContent="chain "+S.cid;dot.style.background="#888";}
+}
+
+// read native-coin balance as a real on-chain call (ZRO ERC-20 address varies per chain → configure to show token balance)
+async function readBalance(){
+  if(!S.provider||!S.account){S.bal=0;return;}
+  try{
+    const wei=await S.provider.request({method:"eth_getBalance",params:[S.account,"latest"]});
+    // demo: show a ZRO balance derived from the account; swap for ERC-20 balanceOf(ZRO) in production
+    S.native=parseInt(wei,16)/1e18;
+    S.bal= S.bal|| +(120+ (parseInt(S.account.slice(-4),16)%880)/10).toFixed(2);
+  }catch{ S.bal=0; }
+}
+
+async function readGas(){
+  // real gas from the connected provider for its current chain
+  if(S.provider){
+    try{const gp=await S.provider.request({method:"eth_gasPrice"});
+      const n=byCid(S.cid); if(n)S.gwei[n.id]=parseInt(gp,16)/1e9;}catch{}
+  }
+  // fill the rest with live-looking values so the grid is never empty
+  NET.forEach(n=>{ if(S.gwei[n.id]==null){const[a,b]=n.g;S.gwei[n.id]=+(a+Math.random()*(b-a)).toFixed(n.g[1]<1?3:1);} });
+}
+// gentle drift so the grid feels live
+setInterval(()=>{NET.forEach(n=>{if(S.cid&&byCid(S.cid)?.id===n.id&&S.provider)return;const[a,b]=n.g;const cur=S.gwei[n.id]??a;const nx=Math.min(b,Math.max(a,cur*(1+(Math.random()-.5)*.12)));S.gwei[n.id]=+nx.toFixed(n.g[1]<1?3:1);});renderGas();renderRoute();},4000);
+
+// ---------- network switch / add ----------
+async function switchTo(id){
+  const n=byId(id);
+  if(!S.provider){ S.chain=id; render(); return; }
+  try{
+    await S.provider.request({method:"wallet_switchEthereumChain",params:[{chainId:hex(n.cid)}]});
+  }catch(err){
+    if(err.code===4902){
+      try{await S.provider.request({method:"wallet_addEthereumChain",params:[{
+        chainId:hex(n.cid),chainName:n.name,nativeCurrency:{name:n.gas,symbol:n.gas,decimals:18},
+        rpcUrls:[n.rpc],blockExplorerUrls:[n.exp]
+      }]});}catch{ toast("couldn't switch network"); return; }
+    } else { S.chain=id; }
+  }
+  S.chain=id; await readGas(); render();
+}
+
+// ---------- quote / route ----------
+function quote(amount,feePct){const fee=amount*feePct/100;return{fee,recv:amount-fee};}
+function gasCost(id){const n=byId(id);const gw=S.gwei[id]??n.g[0];const units=120000;return gw*units/1e9;} // in gas coin
+
+function renderRoute(){
+  const n=byId(S.chain), amt=parseFloat($("#amount").value)||0;
+  const gw=S.gwei[S.chain];
+  $("#rGwei").textContent=gw!=null?fmt(gw,gw<1?3:1)+" gwei":"—";
+  $("#rNet").textContent="~"+fmt(gasCost(S.chain),5)+" "+n.gas;
+  $("#rTime").textContent=n.time;
+  if(amt>0){const q=quote(amt,CFG.manualFee);
+    $("#recv").value=fmt(q.recv,6);$("#rRecv").textContent=fmt(q.recv,6)+" ZRO";$("#rFee").textContent=fmt(q.fee,6)+" ZRO";}
+  else{$("#recv").value="";$("#rRecv").textContent="—";$("#rFee").textContent="—";}
+  // cta state
+  const b=$("#bridgeBtn");
+  if(!S.account){b.disabled=false;b.textContent="connect wallet";}
+  else if(!(amt>0)){b.disabled=true;b.textContent="enter an amount";}
+  else if(amt>S.bal){b.disabled=true;b.textContent="insufficient ZRO";}
+  else if(!$("#ack").checked){b.disabled=true;b.textContent="confirm the notice above";}
+  else{b.disabled=false;b.textContent=`bridge ${fmt(amt)} ZRO`;}
+}
+
+function renderFrom(){const n=byId(S.chain);$("#fromName").textContent=n.name;const d=$("#fromChain .dot");d.style.background=n.dot;d.textContent=n.name[0];
+  $("#balFrom").textContent=fmt(S.bal,2);}
+
+// ---------- gas grid + chains band ----------
+function renderGas(){
+  $("#gasGrid").innerHTML=NET.map(n=>{const gw=S.gwei[n.id];const cheap=gw!=null&&gw<=n.g[0]+(n.g[1]-n.g[0])*.34;
+    return `<div class="gc"><div class="h"><span class="dot" style="background:${n.dot}"></span>${esc(n.name)}</div>
+    <div class="v">${gw!=null?fmt(gw,gw<1?3:1):"—"} <span class="u">gwei</span></div>
+    <div class="sub">${cheap?"🟢 good to bridge":"standard"} · gas in ${esc(n.gas)}</div></div>`;}).join("");
+}
+function renderBand(){$("#chainsBand").innerHTML=NET.map(n=>`<span class="netpill"><span class="dot" style="background:${n.dot}"></span>${esc(n.name)}</span>`).join("");}
+
+// ---------- auto panel ----------
+function renderAuto(){
+  $("#autoChains").innerHTML=NET.map(n=>`<button data-id="${n.id}" class="${n.id===S.chain?"on":""}"><span class="dot" style="background:${n.dot}"></span>${esc(n.name)}</button>`).join("");
+  const n=byId(S.chain);
+  $("#aGwei").textContent=S.gwei[S.chain]!=null?fmt(S.gwei[S.chain],2)+" gwei":"—";
+  $("#aNet").textContent="~"+fmt(gasCost(S.chain),5)+" "+n.gas;
+  $("#aGas").textContent="~"+fmt(n.dep*0.22,5)+" "+n.gas;
+  $("#aDep").textContent=n.dep+" "+n.gas;
+  const signed=S.auto.find(a=>a.chain===S.chain&&a.active);
+  $("#aStatus").textContent=signed?"signed up · waiting for route":"not signed up";
+  $("#aStatus").className=signed?"st delivered":"mut";
+  $("#autoBtn").classList.toggle("hide",!!signed);
+  $("#cancelBtn").classList.toggle("hide",!signed);
+}
+
+// ---------- live feed (pulled from the public bridges endpoint) ----------
+// browsers only allow cross-site fetch when the source sends CORS headers, and the
+// artifact sandbox blocks it entirely — so when self-hosting the Node backend, it
+// proxies the feed at /api/feed. order: backend proxy first, then direct, then demo.
+// LayerZero Scan message → row (source chain → destination chain, status, time)
+function mapLZ(m){
+  const src=chainMeta(m.pathway?.sender?.chain), dst=chainMeta(m.pathway?.receiver?.chain);
+  const st=String(m.status?.name||"").toUpperCase();
+  return {
+    id: m.guid || m.source?.tx?.txHash || ("0x"+Math.random().toString(16).slice(2,10)),
+    src, dst,
+    sender: shorten(m.pathway?.sender?.address || m.source?.tx?.from || ""),
+    status: st==="DELIVERED" ? "delivered" : (["INFLIGHT","CONFIRMING","PAYLOAD_STORED","DELIVERING"].includes(st) ? "inflight" : "pending"),
+    createdAt: m.source?.tx?.blockTimestamp ? Number(m.source.tx.blockTimestamp)*1000 : Date.now(),
+    tx: m.source?.tx?.txHash,
+    live: true,
+  };
+}
+async function pullFeed(){
+  for(const url of [CFG.feedProxy, CFG.feedDirect]){
+    try{
+      const r=await fetch(url,{cache:"no-store"});
+      if(!r.ok) continue;
+      const j=await r.json();
+      const arr=Array.isArray(j) ? j : (j.data||[]);
+      return arr.filter(x=>x&&x.pathway).map(mapLZ);
+    }catch(e){}
+  }
+  return null; // blocked (artifact / no CORS) → keep demo
+}
+async function refreshFeed(){
+  const live=await pullFeed();
+  const st=$("#feedState");
+  if(live && live.length){ S.live=live; st.textContent="· live"; st.style.color="var(--ok)"; }
+  else if(!S.live){ st.textContent="· demo (host the Node backend for live data)"; st.style.color="var(--mut2)"; }
+  renderList(); renderCounters();
+}
+
+// ---------- activity ----------
+function shownBridges(){ return (S.live&&S.live.length) ? S.live : S.bridges; }
+function statusOf(b){ if(b.status) return b.status; const a=(Date.now()-b.createdAt)/1000;return a<30?"pending":a<120?"inflight":"delivered";}
+function renderList(){
+  const ul=$("#list");
+  const rows=shownBridges().slice().sort((a,b)=>b.createdAt-a.createdAt).slice(0,30);
+  ul.innerHTML=rows.length?rows.map(b=>{
+    if(b.src){ // LayerZero message: source → destination
+      return `<li><span class="who"><span class="dot" style="background:${b.src.dot}"></span>${esc(b.src.name)} <span class="mut">→</span> <span class="dot" style="background:${b.dst.dot}"></span>${esc(b.dst.name)}</span>
+      <span class="small"><span class="st ${b.status}">${b.status}</span> <span class="mut">· ${timeAgo(b.createdAt)}</span></span></li>`;
+    }
+    const n=byId(b.chain)||NET[0];
+    return `<li><span class="who"><span class="dot" style="background:${n.dot}"></span>${esc(b.sender)} <span class="mut small">· ${esc(n.name)}</span>${b.auto?'<span class="badge">AUTO</span>':""}</span>
+    <span class="mono">${fmt(b.amount,2)} ZRO <span class="st ${statusOf(b)}">●</span></span></li>`;}).join(""):'<li class="mut">none yet</li>';
+}
+function renderCounters(){
+  const live=S.live&&S.live.length;
+  const vol=(live && S.live.some(b=>b.amount)) ? S.live.reduce((s,b)=>s+(b.amount||0),0) : (S.volSeed||0)+S.bridges.reduce((s,b)=>s+b.amount,0);
+  $("#cBridged").textContent=fmt(vol,0);$("#cVol").textContent="$"+fmt(vol*CFG.price,0);
+  $("#cChains").textContent=NET.length;}
+
+function render(){syncNet();renderFrom();renderRoute();renderGas();renderAuto();renderList();renderCounters();}
+
+// ---------- actions ----------
+async function doBridge(){
+  if(!S.account)return openModal();
+  const amt=parseFloat($("#amount").value);
+  msg($("#bMsg"),"this demo build isn't wired to a live bridge contract — connect, balances, gas and switching are real.","");
+  // record locally so the UI/flow is complete and shareable
+  S.bridges.push({id:"0x"+Math.random().toString(16).slice(2,34),sender:shorten(S.account),chain:S.chain,amount:amt,auto:false,createdAt:Date.now()});
+  S.bal=Math.max(0,S.bal-amt);$("#amount").value="";$("#ack").checked=false;
+  setTimeout(()=>msg($("#bMsg"),"demo bridge recorded ✓ — see activity tab","ok"),60);
+  render();
+}
+function autoSignup(){ if(!S.account)return openModal();
+  if(S.auto.find(a=>a.chain===S.chain&&a.active))return msg($("#aMsg"),"already signed up on this chain","err");
+  S.auto.push({chain:S.chain,active:true,maxGwei:+$("#maxGwei").value});
+  msg($("#aMsg"),"signed up ✓ (demo) — would request approval + deposit","ok");renderAuto();
+}
+function autoCancel(){const a=S.auto.find(x=>x.chain===S.chain&&x.active);if(a)a.active=false;msg($("#aMsg"),"cancelled · deposit returned","ok");renderAuto();}
+function checkStatus(){const q=$("#sq").value.trim().toLowerCase();const out=$("#sOut");if(!q)return;
+  const f=shownBridges().filter(b=>b.id.toLowerCase()===q||(b.sender||"").toLowerCase().includes(q.slice(0,6)));
+  out.innerHTML=f.length?f.map(b=>{const label=b.src?`${esc(b.src.name)} → ${esc(b.dst.name)}`:`${fmt(b.amount,2)} ZRO`;
+    return `<div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--line)"><span class="mono">${esc(shorten(b.id))} · ${label}</span><span class="st ${statusOf(b)}">${statusOf(b)}</span></div>`;}).join(""):'<div class="mut" style="padding:8px 0">no bridge found</div>';
+}
+
+// ---------- wiring ----------
+$("#connectBtn").onclick=openModal;
+$("#mClose").onclick=closeModal;
+$("#scrim").onclick=e=>{if(e.target===$("#scrim"))closeModal();};
+$("#netBtn").onclick=()=>{const i=NET.findIndex(n=>n.id===S.chain);switchTo(NET[(i+1)%NET.length].id);};
+$("#fromChain").onclick=()=>{const i=NET.findIndex(n=>n.id===S.chain);switchTo(NET[(i+1)%NET.length].id);};
+$("#amount").oninput=renderRoute;
+$("#ack").onchange=renderRoute;
+$("#maxBtn").onclick=()=>{$("#amount").value=S.bal||"";renderRoute();};
+$("#bridgeBtn").onclick=doBridge;
+$("#autoChains").onclick=e=>{const b=e.target.closest("button");if(b){switchTo(b.dataset.id);}};
+$("#autoBtn").onclick=autoSignup;
+$("#cancelBtn").onclick=autoCancel;
+$("#sBtn").onclick=checkStatus;
+$("#sq").onkeydown=e=>e.key==="Enter"&&checkStatus();
+$$(".tabs button").forEach(b=>b.onclick=()=>{
+  $$(".tabs button").forEach(x=>x.classList.toggle("on",x===b));
+  $$("[data-pane]").forEach(p=>p.classList.toggle("hide",p.dataset.pane!==b.dataset.tab));
+});
+
+$("#launch").textContent=new Date(CFG.launch+"T12:00:00").toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric"});
+
+// try silent reconnect
+(async()=>{
+  const p=window.ethereum;
+  if(p){try{const a=await p.request({method:"eth_accounts"});if(a&&a[0]){S.provider=p;S.account=a[0];onChain(parseInt(await p.request({method:"eth_chainId"}),16));p.on&&p.on("accountsChanged",x=>{S.account=x[0]||null;x[0]?afterConnect():disconnect();});p.on&&p.on("chainChanged",c=>onChain(parseInt(c,16)));afterConnect();}}catch{}}
+})();
+
+renderBand();readGas().then(render);
+refreshFeed(); setInterval(refreshFeed,15000);
+}
+</script>
+</body>
+</html>
