@@ -43,7 +43,7 @@ function loadDb() {
   try { const d = JSON.parse(fs.readFileSync(DB_FILE, "utf8")); d.operations = d.operations || []; return d; }
   catch { return { bridges: [], autoSignups: [], notify: [], operations: [] }; }
 }
-function saveDb(db) { fs.writeFileSync(DB_FILE, JSON.stringify(db, null, 2)); }
+function saveDb(db) { const tmp = DB_FILE + ".tmp"; fs.writeFileSync(tmp, JSON.stringify(db, null, 2)); fs.renameSync(tmp, DB_FILE); }
 let db = loadDb();
 let feedCache = { data: null, at: 0 };
 

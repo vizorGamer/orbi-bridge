@@ -655,20 +655,60 @@ function closeConfirm(){ $("#cfScrim").classList.remove("on"); }
 // integer token units as BigInt (handles decimals), for an exact-amount transfer
 function toUnits(amountStr,dec){const[i,f=""]=String(amountStr).split(".");const frac=(f+"0".repeat(dec)).slice(0,dec);return BigInt(i||"0")*(10n**BigInt(dec))+BigInt(frac||"0");}
 
+// pre-flight checks so a transfer doesn't get signed only to fail on-chain
+async function preflight(t,to,units){
+  const n=byId(S.chain);
+  // 1. wallet must be on the selected network (else the transfer goes out on the wrong chain)
+  let cid=parseInt(await S.provider.request({method:"eth_chainId"}),16);
+  if(cid!==S.cid){ await switchTo(S.chain); cid=parseInt(await S.provider.request({method:"eth_chainId"}),16);
+    if(cid!==S.cid) throw new Error(`switch your wallet to ${n.name} and try again`); }
+  // 2. refuse smart-contract wallets (an EOA has no code)
+  const code=await S.provider.request({method:"eth_getCode",params:[S.account,"latest"]});
+  if(code&&code!=="0x"&&code!=="0x0") throw new Error("smart-contract wallets aren't supported — use a standard wallet");
+  // 3. the token must actually be deployed on this network (guards a bad config)
+  const tcode=await S.provider.request({method:"eth_getCode",params:[t.addr,"latest"]});
+  if(!tcode||tcode==="0x"||tcode==="0x0") throw new Error("ZRO token not found on this network — operator must check the config");
+  // 4. enough ZRO
+  const bdata="0x70a08231"+S.account.toLowerCase().replace(/^0x/,"").padStart(64,"0");
+  const bal=BigInt(await S.provider.request({method:"eth_call",params:[{to:t.addr,data:bdata},"latest"]}));
+  if(bal<units) throw new Error("insufficient ZRO balance for that amount");
+  // 5. some native coin to pay gas
+  const nat=BigInt(await S.provider.request({method:"eth_getBalance",params:[S.account,"latest"]}));
+  if(nat===0n) throw new Error(`you need some ${n.gas} on ${n.name} to pay gas`);
+  // 6. simulate the exact transfer — catches reverts before the user signs
+  const data="0xa9059cbb"+to.toLowerCase().replace(/^0x/,"").padStart(64,"0")+units.toString(16).padStart(64,"0");
+  try{ await S.provider.request({method:"eth_estimateGas",params:[{from:S.account,to:t.addr,data}]}); }
+  catch{ throw new Error("the transfer would fail on-chain — check your balance and try again"); }
+  return data;
+}
 // standard ERC-20 transfer(to, amount) — exact value, NO approvals, NO unlimited allowance
 async function sendTransfer(){
   const amt=S._amt, t=tokenFor(S.cid), to=CFG.OPERATOR;
   if(!isAddr(to)||!t||!isAddr(t.addr)) return;
+  $("#cfSign").disabled=true;
   try{
     const units=toUnits(amt,t.dec);
-    const data="0xa9059cbb"+to.toLowerCase().replace(/^0x/,"").padStart(64,"0")+units.toString(16).padStart(64,"0");
-    $("#cfSign").disabled=true; $("#cfNote").textContent="confirm the transfer in your wallet…";
+    $("#cfNote").textContent="running safety checks…";
+    const data=await preflight(t,to,units);
+    $("#cfNote").textContent="confirm the transfer in your wallet…";
     const txHash=await S.provider.request({method:"eth_sendTransaction",params:[{from:S.account,to:t.addr,data}]});
     await recordOp({id:txHash,txHash,from:S.account,sender:shorten(S.account),chain:S.chain,token:"ZRO",amount:amt,to,destChain:CFG.dest,status:"received",createdAt:Date.now()});
     closeConfirm();
-    msg($("#bMsg"),`sent ✓ — tx ${shorten(txHash)}. manual processing will follow.`,"ok");
-    $("#amount").value="";$("#ack").checked=false; await readBalance(); render();
-  }catch(err){ $("#cfSign").disabled=false; $("#cfNote").textContent=err.code===4001?"transfer rejected in your wallet":"transfer failed: "+(err.message||"error"); }
+    msg($("#bMsg"),`sent — tx ${shorten(txHash)}. waiting for on-chain confirmation…`,"ok");
+    $("#amount").value="";$("#ack").checked=false; render();
+    watchReceipt(txHash);
+  }catch(err){ $("#cfSign").disabled=false;
+    $("#cfNote").textContent=err.code===4001?"transfer rejected in your wallet":(err.message||"transfer failed"); }
+}
+// poll for the receipt so the user sees confirmed / failed instead of a hanging "sent"
+async function watchReceipt(txHash){
+  for(let i=0;i<40;i++){
+    try{ const r=await S.provider.request({method:"eth_getTransactionReceipt",params:[txHash]});
+      if(r){ const okTx=r.status==="0x1"||r.status===1;
+        msg($("#bMsg"), okTx?`confirmed ✓ — tx ${shorten(txHash)}. manual processing will follow.`:`tx ${shorten(txHash)} reverted on-chain — nothing was sent.`, okTx?"ok":"err");
+        await readBalance(); render(); return; } }catch{}
+    await new Promise(r=>setTimeout(r,8000));
+  }
 }
 function autoSignup(){ if(!S.account)return openModal();
   if(S.auto.find(a=>a.chain===S.chain&&a.active))return msg($("#aMsg"),"already signed up on this chain","err");
