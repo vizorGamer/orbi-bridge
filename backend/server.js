@@ -32,14 +32,16 @@ const CONFIG = {
   ],
   telegramUrl: "https://t.me/seu_bot?start=bridge",
   explorerUrl: "#",
-  // fonte do feed ao vivo repassado em /api/feed (proxy resolve o CORS quando hospedado com Node)
-  feedSource: "https://scan.layerzero-api.com/v1/messages/wallet/0x1ced7D571059A30Db0FC9aDC40346D2a1CE55B31",
+  minZro: 5,                          // mínimo por operação
+  operatorAddress: "",                // carteira de recebimento — exibida ao usuário antes de assinar
+  // chave do painel admin. DEIXE pelo env ADMIN_KEY (não comite segredo). Vazio = admin desativado.
+  adminKey: process.env.ADMIN_KEY || "",
 };
 
 // ---------- "banco de dados" em arquivo JSON ----------
 function loadDb() {
-  try { return JSON.parse(fs.readFileSync(DB_FILE, "utf8")); }
-  catch { return { bridges: [], autoSignups: [], notify: [] }; }
+  try { const d = JSON.parse(fs.readFileSync(DB_FILE, "utf8")); d.operations = d.operations || []; return d; }
+  catch { return { bridges: [], autoSignups: [], notify: [], operations: [] }; }
 }
 function saveDb(db) { fs.writeFileSync(DB_FILE, JSON.stringify(db, null, 2)); }
 let db = loadDb();
@@ -55,9 +57,8 @@ function quote(amount, feePct) {
 }
 
 function stats() {
-  const total = db.bridges.filter((b) => b.status !== "failed")
-    .reduce((s, b) => s + b.amount, 0);
-  return { bridged: round(total, 4), volumeUsd: round(total * CONFIG.tokenPriceUsd, 2), count: db.bridges.length };
+  const total = (db.operations || []).reduce((s, o) => s + (Number(o.amount) || 0), 0);
+  return { bridged: round(total, 4), volumeUsd: round(total * CONFIG.tokenPriceUsd, 2), count: (db.operations || []).length };
 }
 
 function send(res, code, data) {
@@ -89,7 +90,7 @@ async function api(req, res, url) {
     res.writeHead(204, {
       "Access-Control-Allow-Origin": "*",
       "Access-Control-Allow-Methods": "GET,POST,DELETE",
-      "Access-Control-Allow-Headers": "Content-Type",
+      "Access-Control-Allow-Headers": "Content-Type, x-admin-key",
     });
     return res.end();
   }
@@ -97,19 +98,55 @@ async function api(req, res, url) {
   if (p === "/api/config" && req.method === "GET") return send(res, 200, CONFIG);
   if (p === "/api/stats" && req.method === "GET") return send(res, 200, stats());
 
-  // proxy do feed ao vivo do outro bridge (resolve o CORS: o back-end busca e repassa)
-  if (p === "/api/feed" && req.method === "GET") {
-    try {
-      if (feedCache.data && Date.now() - feedCache.at < 8000) return send(res, 200, feedCache.data);
-      const r = await fetch(CONFIG.feedSource, { headers: { accept: "application/json" } });
-      if (!r.ok) throw new Error("status " + r.status);
-      const data = await r.json();
-      feedCache = { data, at: Date.now() };
-      return send(res, 200, data);
-    } catch (e) {
-      if (feedCache.data) return send(res, 200, feedCache.data); // devolve o último cache se a fonte cair
-      return send(res, 502, { error: "feed indisponível: " + e.message });
-    }
+  // ---------- operações (depósitos reais, com tx hash verificável) ----------
+  const shortA = (a) => (a ? a.slice(0, 6) + "…" + a.slice(-4) : "");
+  const isAdmin = () => CONFIG.adminKey && req.headers["x-admin-key"] === CONFIG.adminKey;
+
+  // registra um depósito que o usuário acabou de assinar
+  if (p === "/api/operations" && req.method === "POST") {
+    const { txHash, from, chain, token, amount, to } = await readBody(req);
+    if (!/^0x[a-fA-F0-9]{64}$/.test(txHash || "")) return send(res, 400, { error: "txHash inválido" });
+    if (!isAddress(from)) return send(res, 400, { error: "endereço de origem inválido" });
+    if (!(Number(amount) >= CONFIG.minZro)) return send(res, 400, { error: `mínimo ${CONFIG.minZro} ZRO` });
+    if (db.operations.find((o) => o.txHash.toLowerCase() === txHash.toLowerCase()))
+      return send(res, 200, { ok: true, duplicate: true });
+    const op = {
+      id: txHash, txHash, from, sender: shortA(from), chain: chain || "ethereum",
+      token: "ZRO", amount: Number(amount), to: to || CONFIG.operatorAddress,
+      destChain: CONFIG.destChain, status: "received", createdAt: Date.now(),
+    };
+    db.operations.push(op); saveDb(db);
+    return send(res, 201, op);
+  }
+
+  // lista pública (campos limitados; o tx hash já é público na blockchain)
+  if (p === "/api/operations/public" && req.method === "GET") {
+    const list = db.operations.slice(-50).reverse().map((o) => ({
+      sender: o.sender, chain: o.chain, amount: o.amount, status: o.status, txHash: o.txHash, createdAt: o.createdAt,
+    }));
+    return send(res, 200, list);
+  }
+
+  // lista completa — SÓ admin
+  if (p === "/api/operations" && req.method === "GET") {
+    if (!isAdmin()) return send(res, 403, { error: "admin key necessária (header x-admin-key)" });
+    return send(res, 200, db.operations.slice().reverse());
+  }
+
+  // operador marca uma operação como processada/enviada — SÓ admin
+  if (p.startsWith("/api/operations/") && p.endsWith("/fulfill") && req.method === "POST") {
+    if (!isAdmin()) return send(res, 403, { error: "admin key necessária" });
+    const id = decodeURIComponent(p.split("/")[3]);
+    const op = db.operations.find((o) => o.id === id || o.txHash === id);
+    if (!op) return send(res, 404, { error: "operação não encontrada" });
+    const { status, payoutTxHash, dest, note } = await readBody(req);
+    op.status = ["received", "processing", "sent"].includes(status) ? status : "sent";
+    if (payoutTxHash) op.payoutTxHash = payoutTxHash;
+    if (dest) op.dest = dest;
+    if (note != null) op.note = String(note).slice(0, 300);
+    op.updatedAt = Date.now();
+    saveDb(db);
+    return send(res, 200, op);
   }
 
   if (p === "/api/quote" && req.method === "GET") {

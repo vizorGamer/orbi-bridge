@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>orbi · operations admin</title>
+<style>
+  :root{--bg:#07080a;--card:#0e1116;--line:#1b2029;--line2:#272e3a;--ink:#e8ebf0;--mut:#8a93a3;--acc:#c7f74a;--ok:#5be5a0;--warn:#e4bd5f;--err:#ff7d7d;--mono:ui-monospace,Menlo,monospace}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 system-ui,sans-serif;padding:24px}
+  .wrap{max-width:900px;margin:0 auto}
+  h1{font-size:18px;margin:0 0 4px} .mut{color:var(--mut)} .small{font-size:12px}
+  .bar{display:flex;gap:8px;margin:16px 0;flex-wrap:wrap}
+  input{background:#050505;border:1px solid var(--line2);border-radius:10px;padding:10px 12px;color:var(--ink);font:13px var(--mono);outline:0}
+  button{background:var(--acc);color:#0a0d06;border:0;border-radius:10px;padding:10px 14px;font-weight:600;cursor:pointer}
+  button.ghost{background:transparent;border:1px solid var(--line2);color:var(--mut)}
+  table{width:100%;border-collapse:collapse;margin-top:14px;font-size:13px}
+  th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{color:var(--mut);font-weight:500;font-size:11px;text-transform:uppercase;letter-spacing:.06em}
+  .mono{font-family:var(--mono)} a{color:var(--acc)}
+  .st{font-weight:600;font-size:11px} .received{color:var(--warn)} .processing{color:#7aa2ff} .sent{color:var(--ok)}
+  .row2{display:flex;gap:6px;margin-top:6px}
+  .row2 input{flex:1;padding:7px 9px;font-size:11px}
+  .row2 button{padding:7px 10px;font-size:11px}
+  .msg{font-size:12px;margin:8px 0;min-height:1em}.err{color:var(--err)}.ok{color:var(--ok)}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
+  .note{background:#17130a;border:1px solid #3b2e10;color:var(--warn);border-radius:10px;padding:10px 12px;font-size:12px;margin-top:14px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>orbi · operations admin</h1>
+  <div class="small mut">manual processing panel. incoming deposits are recorded with their on-chain tx hash; verify each one in the explorer, send the ZRO to the user on the destination, then record the payout tx and mark it sent.</div>
+
+  <div class="bar">
+    <input id="key" type="password" placeholder="admin key (x-admin-key)" style="flex:1;min-width:200px" />
+    <button id="load">load operations</button>
+    <button id="auto" class="ghost">auto-refresh: off</button>
+  </div>
+  <p id="msg" class="msg"></p>
+
+  <div class="card">
+    <table>
+      <thead><tr><th>when</th><th>from</th><th>net</th><th>amount</th><th>incoming tx</th><th>status / payout</th></tr></thead>
+      <tbody id="rows"><tr><td colspan="6" class="mut">enter the admin key and load.</td></tr></tbody>
+    </table>
+  </div>
+
+  <div class="note">this panel only records what the operator did; it never holds keys or moves funds automatically. serve it over HTTPS, keep the admin key secret (set it via the ADMIN_KEY env var), and never expose this page publicly. the payout to the user is done by you, from your own wallet, and recorded here for the audit trail.</div>
+</div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const EXP={ethereum:"https://etherscan.io",arbitrum:"https://arbiscan.io",optimism:"https://optimistic.etherscan.io",base:"https://basescan.org",bnb:"https://bscscan.com",polygon:"https://polygonscan.com",avalanche:"https://snowtrace.io"};
+const short=h=>h?h.slice(0,8)+"…"+h.slice(-6):"";
+let timer=null;
+function key(){return $("#key").value.trim();}
+function msg(t,k=""){$("#msg").textContent=t;$("#msg").className="msg "+k;}
+
+async function load(){
+  if(!key())return msg("enter the admin key","err");
+  try{
+    const r=await fetch("/api/operations",{headers:{"x-admin-key":key()}});
+    if(r.status===403)return msg("invalid admin key, or admin key not set on the server","err");
+    const ops=await r.json();
+    render(ops); msg(ops.length+" operation(s) · "+new Date().toLocaleTimeString(),"ok");
+  }catch(e){ msg("could not reach backend: "+e.message,"err"); }
+}
+function render(ops){
+  const tb=$("#rows");
+  if(!ops.length){tb.innerHTML='<tr><td colspan="6" class="mut">no operations yet.</td></tr>';return;}
+  tb.innerHTML=ops.map(o=>{
+    const exp=EXP[o.chain]||EXP.ethereum;
+    const txlink=`<a href="${exp}/tx/${esc(o.txHash)}" target="_blank" rel="noopener">${esc(short(o.txHash))} ↗</a>`;
+    const payout=o.payoutTxHash?`<div class="small mut">payout: ${esc(short(o.payoutTxHash))}</div>`:"";
+    return `<tr>
+      <td class="small mut">${new Date(o.createdAt).toLocaleString()}</td>
+      <td class="mono small">${esc(o.sender||"")}<div class="small mut">${esc((o.from||"").slice(0,14))}…</div></td>
+      <td>${esc(o.chain)}</td>
+      <td class="mono">${Number(o.amount).toLocaleString()} ZRO</td>
+      <td class="mono small">${txlink}</td>
+      <td>
+        <span class="st ${esc(o.status)}">${esc(o.status)}</span>${payout}
+        <div class="row2">
+          <input placeholder="payout tx hash" data-id="${esc(o.id)}" class="pay" />
+          <button data-id="${esc(o.id)}" class="mark">mark sent</button>
+        </div>
+      </td></tr>`;
+  }).join("");
+  tb.querySelectorAll(".mark").forEach(b=>b.onclick=()=>fulfill(b.dataset.id));
+}
+async function fulfill(id){
+  const inp=document.querySelector(`.pay[data-id="${CSS.escape(id)}"]`);
+  const payoutTxHash=inp?inp.value.trim():"";
+  try{
+    const r=await fetch(`/api/operations/${encodeURIComponent(id)}/fulfill`,{
+      method:"POST",headers:{"Content-Type":"application/json","x-admin-key":key()},
+      body:JSON.stringify({status:"sent",payoutTxHash})});
+    if(!r.ok){const e=await r.json();return msg(e.error||"failed","err");}
+    msg("marked sent","ok"); load();
+  }catch(e){ msg("error: "+e.message,"err"); }
+}
+$("#load").onclick=load;
+$("#auto").onclick=()=>{ if(timer){clearInterval(timer);timer=null;$("#auto").textContent="auto-refresh: off";}
+  else{timer=setInterval(load,10000);$("#auto").textContent="auto-refresh: on";load();} };
+$("#key").onkeydown=e=>e.key==="Enter"&&load();
+}
+</script>
+</body>
+</html>

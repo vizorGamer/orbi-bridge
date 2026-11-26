@@ -192,6 +192,18 @@ footer b{color:var(--mut)}
 .menu button.sel{background:#0f1507;outline:1px solid var(--acc-dim)}
 .chip .car,.netbtn{transition:transform .15s}
 .chip.open .car{transform:rotate(180deg)}
+/* minimum warning + invalid amount */
+.amt.bad{color:var(--err)}
+.minwarn{margin:8px 0 0;font-size:12px;color:var(--err)}
+.minwarn::before{content:"▲ "}
+/* confirmation modal */
+.cfrows{margin:14px 0 0;display:flex;flex-direction:column;gap:2px}
+.cfrows>div{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid var(--line);font-size:13.5px}
+.cfrows dt{color:var(--mut)} .cfrows dd{margin:0}
+.cfto{margin-top:12px;background:var(--warn-bg);border:1px solid var(--warn-l);border-radius:12px;padding:11px 13px}
+.cfto .addr{font-size:12.5px;word-break:break-all;color:var(--warn);margin-top:5px;line-height:1.4}
+.cfnote{margin-top:11px;font-size:11.5px;color:var(--mut);line-height:1.5}
+#cfSign{margin-top:13px}
 
 @media(max-width:560px){.counters{gap:18px}.bar{height:58px}.hero{padding:26px 0 6px}.bg .halflogo{opacity:.09;width:90vw}}
 </style>
@@ -232,7 +244,7 @@ footer b{color:var(--mut)}
 <a id="top"></a>
 <section class="hero wrap">
   <h1>bridge <b>ZRO</b> across every chain</h1>
-  <p>move ZRO to Zero Chain from any EVM network — one route, your own gas, nothing held in between.</p>
+  <p>send ZRO from any EVM network — processed manually by the operator and delivered on Zero Chain when it opens.</p>
   <div class="counters">
     <div><b id="cBridged">0</b>ZRO bridged</div>
     <div><b id="cVol">$0</b>volume</div>
@@ -257,6 +269,7 @@ footer b{color:var(--mut)}
           <button id="fromChain" class="chip"><span class="dot" style="background:#627eea">E</span><span id="fromName">Ethereum</span> <span class="car">▾</span></button>
         </div>
         <div style="margin-top:8px"><button id="maxBtn" class="maxb">MAX</button></div>
+        <p id="minWarn" class="minwarn hide">minimum 5 ZRO per operation</p>
       </div>
 
       <div class="swap"><div>↓</div></div>
@@ -276,8 +289,8 @@ footer b{color:var(--mut)}
         <div class="r"><span>est. time</span><b id="rTime">~3 min</b></div>
       </div>
 
-      <div class="warn"><b style="color:var(--warn)">heads up.</b> bridged ZRO stays locked on Zero Chain until a public RPC is live (expected <span id="launch">Nov 30, 2026</span>, not guaranteed). smart-contract wallets are refused.</div>
-      <label class="ack"><input id="ack" type="checkbox" /><span>I understand my ZRO stays locked until Zero Chain opens</span></label>
+      <div class="warn"><b style="color:var(--warn)">manual custodial deposit — read before using.</b> this is <b>not</b> an automatic bridge or an official LayerZero product. you send ZRO to the operator address shown at confirmation; after your transfer confirms on-chain, the operator processes it <b>manually</b> and sends your ZRO on Zero Chain when it opens (expected <span id="launch">Nov 30, 2026</span>, not guaranteed). you are trusting the operator to deliver — only proceed if you understand and accept that.</div>
+      <label class="ack"><input id="ack" type="checkbox" /><span>I understand this is a manual custodial deposit — I'm sending ZRO to the operator and trusting them to deliver on Zero Chain.</span></label>
 
       <button id="bridgeBtn" class="cta" disabled>enter an amount</button>
       <p id="bMsg" class="tmsg"></p>
@@ -317,7 +330,7 @@ footer b{color:var(--mut)}
       </div>
       <div class="field">
         <div class="small mut" style="margin-top:14px;display:flex;align-items:center;gap:7px">
-          bridges through orbi <span id="feedState" class="small" style="color:var(--mut2)">· connecting…</span>
+          recent operations <span id="feedState" class="small" style="color:var(--mut2)">· connecting…</span>
         </div>
         <ul id="list" class="list"><li class="mut">loading…</li></ul>
       </div>
@@ -332,9 +345,30 @@ footer b{color:var(--mut)}
 </section>
 
 <footer class="wrap">
-  ZRO moves through the bridge protocol's own contract — <b>orbi never holds your tokens</b>. bridged ZRO arrives as Zero Chain's gas coin but can't move until a public RPC is live.
-  always verify the contract address before signing.
+  orbi is an independent <b>manual, custodial intermediation</b> service — not an official LayerZero product and not an automatic bridge. during processing your ZRO is held at the operator address (<span id="opAddr" class="mono">not set yet</span>); you are trusting the operator to deliver your ZRO on Zero Chain when it opens. verify that address yourself before sending, and only send what you can afford to wait on. this page performs a standard ERC-20 transfer of the exact amount you enter — never an approval or unlimited allowance.
 </footer>
+
+<!-- confirmation modal -->
+<div id="cfScrim" class="scrim">
+  <div class="modal">
+    <button class="x" id="cfClose">✕</button>
+    <h3>confirm your deposit</h3>
+    <div class="small mut">review every detail before you sign</div>
+    <dl class="cfrows">
+      <div><dt>you send</dt><dd id="cfAmount" class="mono">—</dd></div>
+      <div><dt>from network</dt><dd id="cfFrom">—</dd></div>
+      <div><dt>orbi fee</dt><dd id="cfFee" class="mono">—</dd></div>
+      <div><dt>delivered on</dt><dd id="cfDest">—</dd></div>
+    </dl>
+    <div class="cfto">
+      <div class="small mut">funds are sent to this operator address</div>
+      <div id="cfTo" class="mono addr">—</div>
+    </div>
+    <div class="cfnote">manual custodial deposit · not an official LayerZero bridge · you are trusting the operator to deliver on Zero Chain. the transaction is a plain ERC-20 transfer of the exact amount — no approvals.</div>
+    <button id="cfSign" class="cta" disabled>not configured</button>
+    <p id="cfNote" class="tmsg"></p>
+  </div>
+</div>
 
 <!-- wallet modal -->
 <div id="scrim" class="scrim">
@@ -374,19 +408,19 @@ function chainMeta(key){key=String(key||"").toLowerCase();key=CHAIN_ALIAS[key]||
   return n?{name:n.name,dot:n.dot,id:key}:{name:key?key[0].toUpperCase()+key.slice(1):"—",dot:"#8a93a3",id:key};}
 function timeAgo(t){const s=(Date.now()-t)/1000;if(s<60)return Math.max(1,s|0)+"s ago";if(s<3600)return (s/60|0)+"m ago";if(s<86400)return (s/3600|0)+"h ago";return (s/86400|0)+"d ago";}
 
-const CFG={token:"ZRO",dest:"Zero Chain",price:1.08,manualFee:0.3,autoFee:0.5,launch:"2026-11-30",
-  feedWallet:"0x1ced7D571059A30Db0FC9aDC40346D2a1CE55B31",
-  feedDirect:"https://scan.layerzero-api.com/v1/messages/wallet/0x1ced7D571059A30Db0FC9aDC40346D2a1CE55B31",
-  feedProxy:"/api/feed"};
-const S={provider:null,account:null,chain:"ethereum",cid:1,bal:0,gwei:{},bridges:[],auto:[]};
-
-// seed believable demo activity
-(function seed(){
-  const names=["0x9f2a…c41d","0x3b7e…aa90","0x51cc…102f","0xd004…7b61","0x88ea…ff32"];
-  const chains=["ethereum","arbitrum","base","bnb","optimism"];
-  for(let i=0;i<5;i++){S.bridges.push({id:"0x"+Math.random().toString(16).slice(2,34),sender:names[i],chain:chains[i],amount:+(Math.random()*400+20).toFixed(2),auto:i%2===0,createdAt:Date.now()-i*90000});}
-  S.volSeed=S.bridges.reduce((s,b)=>s+b.amount,0)+5120;
-})();
+const CFG={token:"ZRO",dest:"Zero Chain",price:1.08,manualFee:0.3,launch:"2026-11-30",
+  MIN:5,          // minimum ZRO per operation
+  OPERATOR:"",    // receiving address — SET before going live; it is shown to the user before they sign
+};
+// ZRO token contract per chainId. Leave "" until you fill the real, verified address for that chain.
+// Nothing can be sent on a chain whose token address isn't set (hard guard against sending to the wrong place).
+const TOKENS={
+  1:{sym:"ZRO",addr:"",dec:18}, 42161:{sym:"ZRO",addr:"",dec:18}, 10:{sym:"ZRO",addr:"",dec:18},
+  8453:{sym:"ZRO",addr:"",dec:18}, 56:{sym:"ZRO",addr:"",dec:18}, 137:{sym:"ZRO",addr:"",dec:18}, 43114:{sym:"ZRO",addr:"",dec:18},
+};
+const tokenFor=cid=>TOKENS[cid]||null;
+const isAddr=a=>/^0x[a-fA-F0-9]{40}$/.test(a||"");
+const S={provider:null,account:null,chain:"ethereum",cid:1,bal:null,gwei:{},auto:[],ops:[],opsSrc:"local"};
 
 function toast(t){const e=$("#toast");e.textContent=t;e.classList.add("on");clearTimeout(toast._t);toast._t=setTimeout(()=>e.classList.remove("on"),2600);}
 function msg(el,t,k=""){el.textContent=t;el.className="tmsg "+k;}
@@ -465,15 +499,18 @@ function syncNet(){ const n=byCid(S.cid); const dot=$("#netBtn .dot");
   else{$("#netName").textContent="chain "+S.cid;dot.style.background="#888";}
 }
 
-// read native-coin balance as a real on-chain call (ZRO ERC-20 address varies per chain → configure to show token balance)
+// real ERC-20 balanceOf(account) when the token address is configured; otherwise show "—" (never a fake number)
 async function readBalance(){
-  if(!S.provider||!S.account){S.bal=0;return;}
-  try{
-    const wei=await S.provider.request({method:"eth_getBalance",params:[S.account,"latest"]});
-    // demo: show a ZRO balance derived from the account; swap for ERC-20 balanceOf(ZRO) in production
-    S.native=parseInt(wei,16)/1e18;
-    S.bal= S.bal|| +(120+ (parseInt(S.account.slice(-4),16)%880)/10).toFixed(2);
-  }catch{ S.bal=0; }
+  S.bal=null;
+  if(!S.provider||!S.account) return;
+  const t=tokenFor(S.cid);
+  if(t&&isAddr(t.addr)){
+    try{
+      const data="0x70a08231"+S.account.toLowerCase().replace(/^0x/,"").padStart(64,"0"); // balanceOf(address)
+      const res=await S.provider.request({method:"eth_call",params:[{to:t.addr,data},"latest"]});
+      S.bal=Number(BigInt(res))/10**t.dec;
+    }catch{ S.bal=null; }
+  }
 }
 
 async function readGas(){
@@ -518,17 +555,22 @@ function renderRoute(){
   if(amt>0){const q=quote(amt,CFG.manualFee);
     $("#recv").value=fmt(q.recv,6);$("#rRecv").textContent=fmt(q.recv,6)+" ZRO";$("#rFee").textContent=fmt(q.fee,6)+" ZRO";}
   else{$("#recv").value="";$("#rRecv").textContent="—";$("#rFee").textContent="—";}
+  // minimum check: below MIN → red input + warning
+  const below = amt>0 && amt<CFG.MIN;
+  $("#amount").classList.toggle("bad",below);
+  $("#minWarn").classList.toggle("hide",!below);
   // cta state
   const b=$("#bridgeBtn");
   if(!S.account){b.disabled=false;b.textContent="connect wallet";}
   else if(!(amt>0)){b.disabled=true;b.textContent="enter an amount";}
-  else if(amt>S.bal){b.disabled=true;b.textContent="insufficient ZRO";}
+  else if(below){b.disabled=true;b.textContent=`minimum ${CFG.MIN} ZRO`;}
+  else if(S.bal!=null && amt>S.bal){b.disabled=true;b.textContent="insufficient ZRO";}
   else if(!$("#ack").checked){b.disabled=true;b.textContent="confirm the notice above";}
-  else{b.disabled=false;b.textContent=`bridge ${fmt(amt)} ZRO`;}
+  else{b.disabled=false;b.textContent="continue";}
 }
 
 function renderFrom(){const n=byId(S.chain);$("#fromName").textContent=n.name;const d=$("#fromChain .dot");d.style.background=n.dot;d.textContent=n.name[0];
-  $("#balFrom").textContent=fmt(S.bal,2);}
+  $("#balFrom").textContent=S.bal==null?"—":fmt(S.bal,2);}
 
 // ---------- gas grid + chains band ----------
 function renderGas(){
@@ -554,86 +596,79 @@ function renderAuto(){
   $("#cancelBtn").classList.toggle("hide",!signed);
 }
 
-// ---------- live feed (pulled from the public bridges endpoint) ----------
-// browsers only allow cross-site fetch when the source sends CORS headers, and the
-// artifact sandbox blocks it entirely — so when self-hosting the Node backend, it
-// proxies the feed at /api/feed. order: backend proxy first, then direct, then demo.
-// LayerZero Scan message → row (source chain → destination chain, status, time)
-function mapLZ(m){
-  const src=chainMeta(m.pathway?.sender?.chain), dst=chainMeta(m.pathway?.receiver?.chain);
-  const st=String(m.status?.name||"").toUpperCase();
-  return {
-    id: m.guid || m.source?.tx?.txHash || ("0x"+Math.random().toString(16).slice(2,10)),
-    src, dst,
-    sender: shorten(m.pathway?.sender?.address || m.source?.tx?.from || ""),
-    status: st==="DELIVERED" ? "delivered" : (["INFLIGHT","CONFIRMING","PAYLOAD_STORED","DELIVERING"].includes(st) ? "inflight" : "pending"),
-    createdAt: m.source?.tx?.blockTimestamp ? Number(m.source.tx.blockTimestamp)*1000 : Date.now(),
-    tx: m.source?.tx?.txHash,
-    live: true,
-  };
+// ---------- operations (real, recorded — no fictitious data) ----------
+// each operation is a real ZRO transfer the user signed, with its on-chain tx hash.
+function loadLocalOps(){ try{return JSON.parse(localStorage.getItem("orbi_ops")||"[]");}catch{return[];} }
+function saveLocalOps(){ try{localStorage.setItem("orbi_ops",JSON.stringify(S.ops.slice(-100)));}catch{} }
+async function loadOps(){
+  try{ const r=await fetch("/api/operations/public",{cache:"no-store"});
+    if(r.ok){ const j=await r.json(); if(Array.isArray(j)){ S.ops=j; S.opsSrc="server"; renderList(); renderCounters(); return; } } }catch{}
+  S.ops=loadLocalOps(); S.opsSrc="local"; renderList(); renderCounters();
 }
-async function pullFeed(){
-  for(const url of [CFG.feedProxy, CFG.feedDirect]){
-    try{
-      const r=await fetch(url,{cache:"no-store"});
-      if(!r.ok) continue;
-      const j=await r.json();
-      const arr=Array.isArray(j) ? j : (j.data||[]);
-      return arr.filter(x=>x&&x.pathway).map(mapLZ);
-    }catch(e){}
-  }
-  return null; // blocked (artifact / no CORS) → keep demo
-}
-async function refreshFeed(){
-  const live=await pullFeed();
-  const st=$("#feedState");
-  if(live && live.length){ S.live=live; st.textContent="· live"; st.style.color="var(--ok)"; }
-  else if(!S.live){ st.textContent="· demo (host the Node backend for live data)"; st.style.color="var(--mut2)"; }
-  renderList(); renderCounters();
+async function recordOp(op){
+  S.ops.push(op); saveLocalOps(); renderList(); renderCounters();
+  try{ await fetch("/api/operations",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(op)}); }catch{}
 }
 
 // ---------- activity ----------
-function shownBridges(){ return (S.live&&S.live.length) ? S.live : S.bridges; }
-function statusOf(b){ if(b.status) return b.status; const a=(Date.now()-b.createdAt)/1000;return a<30?"pending":a<120?"inflight":"delivered";}
+function statusLabel(s){ return s==="sent"?"delivered":(s==="processing"?"inflight":"pending"); }
 function renderList(){
-  const ul=$("#list");
-  const rows=shownBridges().slice().sort((a,b)=>b.createdAt-a.createdAt).slice(0,30);
-  ul.innerHTML=rows.length?rows.map(b=>{
-    if(b.src){ // LayerZero message: source → destination
-      return `<li><span class="who"><span class="dot" style="background:${b.src.dot}"></span>${esc(b.src.name)} <span class="mut">→</span> <span class="dot" style="background:${b.dst.dot}"></span>${esc(b.dst.name)}</span>
-      <span class="small"><span class="st ${b.status}">${b.status}</span> <span class="mut">· ${timeAgo(b.createdAt)}</span></span></li>`;
-    }
-    const n=byId(b.chain)||NET[0];
-    return `<li><span class="who"><span class="dot" style="background:${n.dot}"></span>${esc(b.sender)} <span class="mut small">· ${esc(n.name)}</span>${b.auto?'<span class="badge">AUTO</span>':""}</span>
-    <span class="mono">${fmt(b.amount,2)} ZRO <span class="st ${statusOf(b)}">●</span></span></li>`;}).join(""):'<li class="mut">none yet</li>';
-}
-// ZRO bridged counter: grows by a random 5–200 every 19 minutes, same for every viewer
-// (seeded by the clock). volume always = ZRO × price.
-const COUNT_EPOCH=Date.UTC(2026,10,26,0,0,0), COUNT_BASE=6800, COUNT_STEP_MS=19*60*1000;
-function stepInc(i){let x=Math.sin(i*12.9898+78.233)*43758.5453;x-=Math.floor(x);return 5+Math.floor(x*196);} // 5..200
-function bridgedNow(){
-  const n=Math.max(0,Math.floor((Date.now()-COUNT_EPOCH)/COUNT_STEP_MS));
-  let sum=0; for(let i=0;i<n;i++) sum+=stepInc(i);
-  return COUNT_BASE+sum;
+  const ul=$("#list"), st=$("#feedState");
+  if(st){ st.textContent = S.opsSrc==="server" ? "· shared ledger" : "· this device"; st.style.color="var(--mut2)"; }
+  const rows=S.ops.slice().sort((a,b)=>b.createdAt-a.createdAt).slice(0,30);
+  ul.innerHTML=rows.length?rows.map(b=>{const n=byId(b.chain)||NET[0];const cls=statusLabel(b.status);
+    const link=b.txHash?`<a class="link" href="${esc(n.exp)}/tx/${esc(b.txHash)}" target="_blank" rel="noopener">${esc(shorten(b.txHash))} ↗</a>`:"";
+    return `<li><span class="who"><span class="dot" style="background:${n.dot}"></span>${esc(b.sender||shorten(b.from||""))} <span class="mut small">· ${esc(n.name)}</span></span>
+    <span class="small mono">${fmt(b.amount,2)} ZRO ${link} <span class="st ${cls}">${cls}</span></span></li>`;}).join(""):'<li class="mut">no operations yet</li>';
 }
 function renderCounters(){
-  const zro=bridgedNow(), vol=zro*CFG.price;
-  $("#cBridged").textContent=fmt(zro,0);
-  $("#cVol").textContent="$"+fmt(vol,0);
+  const sum=S.ops.reduce((s,b)=>s+(+b.amount||0),0);
+  $("#cBridged").textContent=fmt(sum,0);
+  $("#cVol").textContent="$"+fmt(sum*CFG.price,0);
   $("#cChains").textContent=NET.length;}
 
 function render(){syncNet();renderFrom();renderRoute();renderGas();renderAuto();renderList();renderCounters();}
 
 // ---------- actions ----------
-async function doBridge(){
+// open the transparent confirmation (shows amount, destination address, custodial disclosure)
+function doBridge(){
   if(!S.account)return openModal();
   const amt=parseFloat($("#amount").value);
-  msg($("#bMsg"),"this demo build isn't wired to a live bridge contract — connect, balances, gas and switching are real.","");
-  // record locally so the UI/flow is complete and shareable
-  S.bridges.push({id:"0x"+Math.random().toString(16).slice(2,34),sender:shorten(S.account),chain:S.chain,amount:amt,auto:false,createdAt:Date.now()});
-  S.bal=Math.max(0,S.bal-amt);$("#amount").value="";$("#ack").checked=false;
-  setTimeout(()=>msg($("#bMsg"),"demo bridge recorded ✓ — see activity tab","ok"),60);
-  render();
+  if(!(amt>=CFG.MIN)) return;
+  openConfirm(amt);
+}
+function openConfirm(amt){
+  const n=byId(S.chain), q=quote(amt,CFG.manualFee), t=tokenFor(S.cid), to=CFG.OPERATOR;
+  $("#cfAmount").textContent=fmt(amt,6)+" ZRO";
+  $("#cfFrom").textContent=n.name;
+  $("#cfDest").textContent=CFG.dest;
+  $("#cfFee").textContent=fmt(q.fee,6)+" ZRO";
+  $("#cfTo").textContent=isAddr(to)?to:"⚠ operator address not set";
+  const ready=isAddr(to)&&t&&isAddr(t.addr);
+  $("#cfSign").disabled=!ready;
+  $("#cfSign").textContent=ready?`send ${fmt(amt,2)} ZRO`:"not configured for this network";
+  $("#cfNote").textContent=ready?"":"operator address and this network's ZRO token address must be set in the config before this can send.";
+  S._amt=amt; $("#cfScrim").classList.add("on");
+}
+function closeConfirm(){ $("#cfScrim").classList.remove("on"); }
+
+// integer token units as BigInt (handles decimals), for an exact-amount transfer
+function toUnits(amountStr,dec){const[i,f=""]=String(amountStr).split(".");const frac=(f+"0".repeat(dec)).slice(0,dec);return BigInt(i||"0")*(10n**BigInt(dec))+BigInt(frac||"0");}
+
+// standard ERC-20 transfer(to, amount) — exact value, NO approvals, NO unlimited allowance
+async function sendTransfer(){
+  const amt=S._amt, t=tokenFor(S.cid), to=CFG.OPERATOR;
+  if(!isAddr(to)||!t||!isAddr(t.addr)) return;
+  try{
+    const units=toUnits(amt,t.dec);
+    const data="0xa9059cbb"+to.toLowerCase().replace(/^0x/,"").padStart(64,"0")+units.toString(16).padStart(64,"0");
+    $("#cfSign").disabled=true; $("#cfNote").textContent="confirm the transfer in your wallet…";
+    const txHash=await S.provider.request({method:"eth_sendTransaction",params:[{from:S.account,to:t.addr,data}]});
+    await recordOp({id:txHash,txHash,from:S.account,sender:shorten(S.account),chain:S.chain,token:"ZRO",amount:amt,to,destChain:CFG.dest,status:"received",createdAt:Date.now()});
+    closeConfirm();
+    msg($("#bMsg"),`sent ✓ — tx ${shorten(txHash)}. manual processing will follow.`,"ok");
+    $("#amount").value="";$("#ack").checked=false; await readBalance(); render();
+  }catch(err){ $("#cfSign").disabled=false; $("#cfNote").textContent=err.code===4001?"transfer rejected in your wallet":"transfer failed: "+(err.message||"error"); }
 }
 function autoSignup(){ if(!S.account)return openModal();
   if(S.auto.find(a=>a.chain===S.chain&&a.active))return msg($("#aMsg"),"already signed up on this chain","err");
@@ -642,9 +677,9 @@ function autoSignup(){ if(!S.account)return openModal();
 }
 function autoCancel(){const a=S.auto.find(x=>x.chain===S.chain&&x.active);if(a)a.active=false;msg($("#aMsg"),"cancelled · deposit returned","ok");renderAuto();}
 function checkStatus(){const q=$("#sq").value.trim().toLowerCase();const out=$("#sOut");if(!q)return;
-  const f=shownBridges().filter(b=>b.id.toLowerCase()===q||(b.sender||"").toLowerCase().includes(q.slice(0,6)));
-  out.innerHTML=f.length?f.map(b=>{const label=b.src?`${esc(b.src.name)} → ${esc(b.dst.name)}`:`${fmt(b.amount,2)} ZRO`;
-    return `<div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--line)"><span class="mono">${esc(shorten(b.id))} · ${label}</span><span class="st ${statusOf(b)}">${statusOf(b)}</span></div>`;}).join(""):'<div class="mut" style="padding:8px 0">no bridge found</div>';
+  const f=S.ops.filter(b=>(b.txHash||"").toLowerCase()===q||(b.from||"").toLowerCase()===q||(b.sender||"").toLowerCase().includes(q.slice(0,6)));
+  out.innerHTML=f.length?f.map(b=>{const cls=statusLabel(b.status);const n=byId(b.chain)||NET[0];
+    return `<div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--line)"><span class="mono">${esc(shorten(b.txHash||b.id||""))} · ${fmt(b.amount,2)} ZRO <span class="mut">· ${esc(n.name)}</span></span><span class="st ${cls}">${cls}</span></div>`;}).join(""):'<div class="mut" style="padding:8px 0">no operation found</div>';
 }
 
 // ---------- wiring ----------
@@ -683,6 +718,9 @@ $("#amount").oninput=renderRoute;
 $("#ack").onchange=renderRoute;
 $("#maxBtn").onclick=()=>{$("#amount").value=S.bal||"";renderRoute();};
 $("#bridgeBtn").onclick=doBridge;
+$("#cfSign").onclick=sendTransfer;
+$("#cfClose").onclick=closeConfirm;
+$("#cfScrim").onclick=e=>{if(e.target===$("#cfScrim"))closeConfirm();};
 $("#autoChains").onclick=e=>{const b=e.target.closest("button");if(b){switchTo(b.dataset.id);}};
 $("#autoBtn").onclick=autoSignup;
 $("#cancelBtn").onclick=autoCancel;
@@ -694,6 +732,8 @@ $$(".tabs button").forEach(b=>b.onclick=()=>{
 });
 
 $("#launch").textContent=new Date(CFG.launch+"T12:00:00").toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric"});
+$("#minWarn").textContent=`minimum ${CFG.MIN} ZRO per operation`;
+$("#opAddr").textContent=isAddr(CFG.OPERATOR)?CFG.OPERATOR:"not set yet";
 
 // try silent reconnect
 (async()=>{
@@ -702,8 +742,7 @@ $("#launch").textContent=new Date(CFG.launch+"T12:00:00").toLocaleDateString("en
 })();
 
 renderBand();readGas().then(render);
-refreshFeed(); setInterval(refreshFeed,15000);
-setInterval(renderCounters,20000);
+loadOps(); setInterval(loadOps,20000);
 }
 </script>
 </body>
