@@ -1,0 +1,18 @@
+{
+  "operatorAddress": "",
+  "minZro": 5,
+  "manualFeePct": 0.3,
+  "tokenPriceUsd": 1.08,
+  "launchDate": "2026-11-30",
+  "destChain": "Zero Chain",
+  "enabled": true,
+  "tokens": {
+    "1":     { "sym": "ZRO", "addr": "", "dec": 18 },
+    "42161": { "sym": "ZRO", "addr": "", "dec": 18 },
+    "10":    { "sym": "ZRO", "addr": "", "dec": 18 },
+    "8453":  { "sym": "ZRO", "addr": "", "dec": 18 },
+    "56":    { "sym": "ZRO", "addr": "", "dec": 18 },
+    "137":   { "sym": "ZRO", "addr": "", "dec": 18 },
+    "43114": { "sym": "ZRO", "addr": "", "dec": 18 }
+  }
+}

@@ -776,21 +776,21 @@ function refreshConfigUI(){
   $("#minWarn").textContent=`minimum ${CFG.MIN} ZRO per operation`;
   $("#opAddr").textContent=isAddr(CFG.OPERATOR)?CFG.OPERATOR:"not set yet";
 }
-// read live settings from the backend (operator wallet, token addresses, min, fee, pause)
+// read settings from the backend (Node host) or, if there's none, from config.json (static host)
+function applyConfig(c){
+  if(isAddr(c.operatorAddress)) CFG.OPERATOR=c.operatorAddress;
+  if(c.minZro) CFG.MIN=Number(c.minZro);
+  if(c.manualFeePct!=null) CFG.manualFee=Number(c.manualFeePct);
+  if(c.tokenPriceUsd) CFG.price=Number(c.tokenPriceUsd);
+  if(c.destChain) CFG.dest=c.destChain;
+  if(c.launchDate) CFG.launch=c.launchDate;
+  CFG.enabled = c.enabled!==false;
+  if(c.tokens) for(const cid in c.tokens){ if(TOKENS[cid]){ const t=c.tokens[cid]; if(t.addr) TOKENS[cid].addr=t.addr; if(t.dec!=null) TOKENS[cid].dec=Number(t.dec); } }
+}
 async function loadConfig(){
-  try{
-    const r=await fetch("/api/config",{cache:"no-store"});
-    if(!r.ok) return;
-    const c=await r.json();
-    if(isAddr(c.operatorAddress)) CFG.OPERATOR=c.operatorAddress;
-    if(c.minZro) CFG.MIN=Number(c.minZro);
-    if(c.manualFeePct!=null) CFG.manualFee=Number(c.manualFeePct);
-    if(c.tokenPriceUsd) CFG.price=Number(c.tokenPriceUsd);
-    if(c.destChain) CFG.dest=c.destChain;
-    if(c.launchDate) CFG.launch=c.launchDate;
-    CFG.enabled = c.enabled!==false;
-    if(c.tokens) for(const cid in c.tokens){ if(TOKENS[cid]){ const t=c.tokens[cid]; if(t.addr) TOKENS[cid].addr=t.addr; if(t.dec!=null) TOKENS[cid].dec=Number(t.dec); } }
-  }catch{}
+  for(const url of ["/api/config","config.json"]){
+    try{ const r=await fetch(url,{cache:"no-store"}); if(!r.ok) continue; applyConfig(await r.json()); return; }catch{}
+  }
 }
 refreshConfigUI();
 
