@@ -32,16 +32,45 @@ const CONFIG = {
   ],
   telegramUrl: "https://t.me/seu_bot?start=bridge",
   explorerUrl: "#",
-  minZro: 5,                          // mínimo por operação
-  operatorAddress: "",                // carteira de recebimento — exibida ao usuário antes de assinar
   // chave do painel admin. DEIXE pelo env ADMIN_KEY (não comite segredo). Vazio = admin desativado.
   adminKey: process.env.ADMIN_KEY || "",
 };
 
+// redes EVM com chainId (usado pelo painel para os endereços de token por rede)
+const CHAINS = [
+  { id: "ethereum", name: "Ethereum",  cid: 1,     gas: "ETH"  },
+  { id: "arbitrum", name: "Arbitrum",  cid: 42161, gas: "ETH"  },
+  { id: "optimism", name: "Optimism",  cid: 10,    gas: "ETH"  },
+  { id: "base",     name: "Base",      cid: 8453,  gas: "ETH"  },
+  { id: "bnb",      name: "BNB Chain", cid: 56,    gas: "BNB"  },
+  { id: "polygon",  name: "Polygon",   cid: 137,   gas: "POL"  },
+  { id: "avalanche",name: "Avalanche", cid: 43114, gas: "AVAX" },
+];
+
+// configurações editáveis pelo painel admin (persistidas no db.settings)
+function defaultSettings() {
+  const tokens = {}; CHAINS.forEach((c) => (tokens[c.cid] = { sym: "ZRO", addr: "", dec: 18 }));
+  return {
+    operatorAddress: "",   // carteira de recebimento (exibida ao usuário antes de assinar)
+    minZro: 5,             // mínimo por operação
+    manualFeePct: 0.3,     // taxa %
+    tokenPriceUsd: 1.08,   // preço usado no contador de volume
+    launchDate: "2026-11-30",
+    destChain: "Zero Chain",
+    enabled: true,         // false = depósitos pausados
+    tokens,
+  };
+}
+const isAddr = (a) => /^0x[a-fA-F0-9]{40}$/.test(a || "");
+
 // ---------- "banco de dados" em arquivo JSON ----------
 function loadDb() {
-  try { const d = JSON.parse(fs.readFileSync(DB_FILE, "utf8")); d.operations = d.operations || []; return d; }
-  catch { return { bridges: [], autoSignups: [], notify: [], operations: [] }; }
+  try {
+    const d = JSON.parse(fs.readFileSync(DB_FILE, "utf8"));
+    d.operations = d.operations || [];
+    d.settings = Object.assign(defaultSettings(), d.settings || {});
+    return d;
+  } catch { return { operations: [], settings: defaultSettings() }; }
 }
 function saveDb(db) { const tmp = DB_FILE + ".tmp"; fs.writeFileSync(tmp, JSON.stringify(db, null, 2)); fs.renameSync(tmp, DB_FILE); }
 let db = loadDb();
@@ -58,7 +87,8 @@ function quote(amount, feePct) {
 
 function stats() {
   const total = (db.operations || []).reduce((s, o) => s + (Number(o.amount) || 0), 0);
-  return { bridged: round(total, 4), volumeUsd: round(total * CONFIG.tokenPriceUsd, 2), count: (db.operations || []).length };
+  const price = (db.settings && db.settings.tokenPriceUsd) || CONFIG.tokenPriceUsd;
+  return { bridged: round(total, 4), volumeUsd: round(total * price, 2), count: (db.operations || []).length };
 }
 
 function send(res, code, data) {
@@ -89,31 +119,72 @@ async function api(req, res, url) {
   if (req.method === "OPTIONS") {
     res.writeHead(204, {
       "Access-Control-Allow-Origin": "*",
-      "Access-Control-Allow-Methods": "GET,POST,DELETE",
+      "Access-Control-Allow-Methods": "GET,POST,PUT,DELETE",
       "Access-Control-Allow-Headers": "Content-Type, x-admin-key",
     });
     return res.end();
   }
 
-  if (p === "/api/config" && req.method === "GET") return send(res, 200, CONFIG);
+  const st = db.settings;
+
+  // config pública que o front lê (inclui a carteira de recebimento, que é mostrada ao usuário)
+  if (p === "/api/config" && req.method === "GET") {
+    return send(res, 200, {
+      brand: CONFIG.brand, token: CONFIG.token, destChain: st.destChain,
+      tokenPriceUsd: st.tokenPriceUsd, manualFeePct: st.manualFeePct, minZro: st.minZro,
+      launchDate: st.launchDate, operatorAddress: st.operatorAddress, enabled: st.enabled,
+      tokens: st.tokens, chains: CHAINS,
+    });
+  }
   if (p === "/api/stats" && req.method === "GET") return send(res, 200, stats());
 
   // ---------- operações (depósitos reais, com tx hash verificável) ----------
   const shortA = (a) => (a ? a.slice(0, 6) + "…" + a.slice(-4) : "");
   const isAdmin = () => CONFIG.adminKey && req.headers["x-admin-key"] === CONFIG.adminKey;
 
+  // ler/gravar as configurações (carteira de recebimento, tokens, taxa, mínimo, pausa) — SÓ admin
+  if (p === "/api/settings" && req.method === "GET") {
+    if (!isAdmin()) return send(res, 403, { error: "admin key necessária" });
+    return send(res, 200, Object.assign({}, st, { chains: CHAINS }));
+  }
+  if (p === "/api/settings" && req.method === "PUT") {
+    if (!isAdmin()) return send(res, 403, { error: "admin key necessária" });
+    const body = await readBody(req);
+    if (body.operatorAddress != null) {
+      if (body.operatorAddress && !isAddr(body.operatorAddress)) return send(res, 400, { error: "carteira de recebimento inválida" });
+      st.operatorAddress = body.operatorAddress;
+    }
+    if (body.minZro != null && Number(body.minZro) > 0) st.minZro = Number(body.minZro);
+    if (body.manualFeePct != null && Number(body.manualFeePct) >= 0) st.manualFeePct = Number(body.manualFeePct);
+    if (body.tokenPriceUsd != null && Number(body.tokenPriceUsd) > 0) st.tokenPriceUsd = Number(body.tokenPriceUsd);
+    if (body.launchDate != null) st.launchDate = String(body.launchDate).slice(0, 10);
+    if (typeof body.enabled === "boolean") st.enabled = body.enabled;
+    if (body.tokens && typeof body.tokens === "object") {
+      for (const cid of Object.keys(st.tokens)) {
+        const t = body.tokens[cid]; if (!t) continue;
+        if (t.addr != null) {
+          if (t.addr && !isAddr(t.addr)) return send(res, 400, { error: `endereço de token inválido na rede ${cid}` });
+          st.tokens[cid].addr = t.addr;
+        }
+        if (t.dec != null && Number(t.dec) >= 0) st.tokens[cid].dec = Number(t.dec);
+      }
+    }
+    saveDb(db);
+    return send(res, 200, Object.assign({}, st, { chains: CHAINS }));
+  }
+
   // registra um depósito que o usuário acabou de assinar
   if (p === "/api/operations" && req.method === "POST") {
     const { txHash, from, chain, token, amount, to } = await readBody(req);
     if (!/^0x[a-fA-F0-9]{64}$/.test(txHash || "")) return send(res, 400, { error: "txHash inválido" });
     if (!isAddress(from)) return send(res, 400, { error: "endereço de origem inválido" });
-    if (!(Number(amount) >= CONFIG.minZro)) return send(res, 400, { error: `mínimo ${CONFIG.minZro} ZRO` });
+    if (!(Number(amount) >= st.minZro)) return send(res, 400, { error: `mínimo ${st.minZro} ZRO` });
     if (db.operations.find((o) => o.txHash.toLowerCase() === txHash.toLowerCase()))
       return send(res, 200, { ok: true, duplicate: true });
     const op = {
       id: txHash, txHash, from, sender: shortA(from), chain: chain || "ethereum",
-      token: "ZRO", amount: Number(amount), to: to || CONFIG.operatorAddress,
-      destChain: CONFIG.destChain, status: "received", createdAt: Date.now(),
+      token: "ZRO", amount: Number(amount), to: to || st.operatorAddress,
+      destChain: st.destChain, status: "received", createdAt: Date.now(),
     };
     db.operations.push(op); saveDb(db);
     return send(res, 201, op);

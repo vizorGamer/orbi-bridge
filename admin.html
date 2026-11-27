@@ -3,109 +3,205 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>orbi · operations admin</title>
+<title>orbi · admin</title>
 <style>
-  :root{--bg:#07080a;--card:#0e1116;--line:#1b2029;--line2:#272e3a;--ink:#e8ebf0;--mut:#8a93a3;--acc:#c7f74a;--ok:#5be5a0;--warn:#e4bd5f;--err:#ff7d7d;--mono:ui-monospace,Menlo,monospace}
+  :root{--bg:#07080a;--card:#0e1116;--card2:#121620;--line:#1b2029;--line2:#272e3a;--ink:#e8ebf0;--mut:#8a93a3;--acc:#c7f74a;--acc2:#6ef0c4;--ok:#5be5a0;--warn:#e4bd5f;--err:#ff7d7d;--mono:ui-monospace,Menlo,monospace}
   *{box-sizing:border-box}
-  body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 system-ui,sans-serif;padding:24px}
-  .wrap{max-width:900px;margin:0 auto}
-  h1{font-size:18px;margin:0 0 4px} .mut{color:var(--mut)} .small{font-size:12px}
-  .bar{display:flex;gap:8px;margin:16px 0;flex-wrap:wrap}
-  input{background:#050505;border:1px solid var(--line2);border-radius:10px;padding:10px 12px;color:var(--ink);font:13px var(--mono);outline:0}
-  button{background:var(--acc);color:#0a0d06;border:0;border-radius:10px;padding:10px 14px;font-weight:600;cursor:pointer}
+  body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 system-ui,sans-serif;padding:22px}
+  .wrap{max-width:960px;margin:0 auto}
+  h1{font-size:18px;margin:0} h2{font-size:14px;margin:0 0 12px;letter-spacing:.02em}
+  .mut{color:var(--mut)} .small{font-size:12px}
+  a{color:var(--acc)}
+  .bar{display:flex;gap:8px;margin:14px 0;flex-wrap:wrap;align-items:center}
+  input,select{background:#050505;border:1px solid var(--line2);border-radius:10px;padding:10px 12px;color:var(--ink);font:13px var(--mono);outline:0}
+  input:focus{border-color:var(--mut)}
+  label.f{display:flex;flex-direction:column;gap:5px;font-size:12px;color:var(--mut)}
+  label.f input{font-size:13px}
+  button{background:var(--acc);color:#0a0d06;border:0;border-radius:10px;padding:10px 15px;font-weight:600;cursor:pointer}
   button.ghost{background:transparent;border:1px solid var(--line2);color:var(--mut)}
-  table{width:100%;border-collapse:collapse;margin-top:14px;font-size:13px}
-  th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+  button:disabled{opacity:.4;cursor:not-allowed}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;margin:14px 0}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+  .toggle{display:flex;align-items:center;gap:10px;font-size:13px}
+  .pill{font:600 11px/1 var(--mono);border-radius:999px;padding:5px 10px}
+  .pill.on{background:#0f1507;color:var(--acc);border:1px solid #2b3a12} .pill.off{background:#1a0f0f;color:var(--err);border:1px solid #3a1414}
+  table{width:100%;border-collapse:collapse;margin-top:6px;font-size:13px}
+  th,td{text-align:left;padding:9px 8px;border-bottom:1px solid var(--line);vertical-align:top}
   th{color:var(--mut);font-weight:500;font-size:11px;text-transform:uppercase;letter-spacing:.06em}
-  .mono{font-family:var(--mono)} a{color:var(--acc)}
-  .st{font-weight:600;font-size:11px} .received{color:var(--warn)} .processing{color:#7aa2ff} .sent{color:var(--ok)}
-  .row2{display:flex;gap:6px;margin-top:6px}
-  .row2 input{flex:1;padding:7px 9px;font-size:11px}
-  .row2 button{padding:7px 10px;font-size:11px}
+  .mono{font-family:var(--mono)}
+  .tokrow td{padding:7px 8px}.tokrow input{width:100%;font-size:12px}
+  .st{font-weight:600;font-size:11px}.received{color:var(--warn)}.processing{color:#7aa2ff}.sent{color:var(--ok)}
+  .row2{display:flex;gap:6px;margin-top:6px}.row2 input{flex:1;padding:7px 9px;font-size:11px}.row2 button{padding:7px 10px;font-size:11px}
+  .sum{display:flex;gap:20px;flex-wrap:wrap}.sum b{display:block;font:600 20px/1.2 var(--mono)}
   .msg{font-size:12px;margin:8px 0;min-height:1em}.err{color:var(--err)}.ok{color:var(--ok)}
-  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
-  .note{background:#17130a;border:1px solid #3b2e10;color:var(--warn);border-radius:10px;padding:10px 12px;font-size:12px;margin-top:14px}
+  .note{background:#17130a;border:1px solid #3b2e10;color:var(--warn);border-radius:10px;padding:11px 13px;font-size:12px;margin-top:14px;line-height:1.5}
 </style>
 </head>
 <body>
 <div class="wrap">
-  <h1>orbi · operations admin</h1>
-  <div class="small mut">manual processing panel. incoming deposits are recorded with their on-chain tx hash; verify each one in the explorer, send the ZRO to the user on the destination, then record the payout tx and mark it sent.</div>
+  <div class="bar" style="justify-content:space-between">
+    <h1>orbi · admin</h1>
+    <a href="index.html" class="small">← view site</a>
+  </div>
 
   <div class="bar">
-    <input id="key" type="password" placeholder="admin key (x-admin-key)" style="flex:1;min-width:200px" />
-    <button id="load">load operations</button>
-    <button id="auto" class="ghost">auto-refresh: off</button>
+    <input id="key" type="password" placeholder="admin key" style="flex:1;min-width:200px" />
+    <button id="login">unlock</button>
+    <span id="state" class="small mut"></span>
   </div>
   <p id="msg" class="msg"></p>
 
-  <div class="card">
-    <table>
-      <thead><tr><th>when</th><th>from</th><th>net</th><th>amount</th><th>incoming tx</th><th>status / payout</th></tr></thead>
-      <tbody id="rows"><tr><td colspan="6" class="mut">enter the admin key and load.</td></tr></tbody>
-    </table>
-  </div>
+  <div id="panel" style="display:none">
 
-  <div class="note">this panel only records what the operator did; it never holds keys or moves funds automatically. serve it over HTTPS, keep the admin key secret (set it via the ADMIN_KEY env var), and never expose this page publicly. the payout to the user is done by you, from your own wallet, and recorded here for the audit trail.</div>
+    <!-- summary -->
+    <div class="card">
+      <h2>overview</h2>
+      <div class="sum">
+        <div><b id="sTotal">0</b><span class="mut small">ZRO received</span></div>
+        <div><b id="sPending">0</b><span class="mut small">awaiting payout</span></div>
+        <div><b id="sCount">0</b><span class="mut small">operations</span></div>
+        <div><span id="sState" class="pill off">paused</span></div>
+      </div>
+    </div>
+
+    <!-- settings -->
+    <div class="card">
+      <h2>settings</h2>
+      <label class="f" style="margin-bottom:12px">receiving wallet (operator address) — shown to users before they sign
+        <input id="opAddr" placeholder="0x… the wallet that receives deposits" />
+      </label>
+      <div class="grid">
+        <label class="f">minimum ZRO <input id="minZro" type="number" min="0" step="0.1" /></label>
+        <label class="f">fee % <input id="fee" type="number" min="0" step="0.1" /></label>
+        <label class="f">ZRO price (USD, for volume) <input id="price" type="number" min="0" step="0.01" /></label>
+        <label class="f">launch date <input id="launch" type="date" /></label>
+      </div>
+      <div class="toggle" style="margin-top:14px">
+        <input id="enabled" type="checkbox" style="width:auto" /> <span>deposits enabled (uncheck to pause the site)</span>
+      </div>
+
+      <h2 style="margin-top:18px">ZRO token address per network</h2>
+      <p class="small mut" style="margin-top:0">paste the real, verified ZRO contract for each chain. a chain left blank can't be used to send.</p>
+      <table><thead><tr><th>network</th><th>ZRO token contract</th><th style="width:90px">decimals</th></tr></thead>
+        <tbody id="tokens"></tbody></table>
+
+      <div class="bar" style="margin-top:14px">
+        <button id="save">save settings</button>
+        <button id="reload" class="ghost">reload</button>
+      </div>
+    </div>
+
+    <!-- operations -->
+    <div class="card">
+      <div class="bar" style="justify-content:space-between;margin-top:0">
+        <h2 style="margin:0">operations</h2>
+        <button id="auto" class="ghost">auto-refresh: off</button>
+      </div>
+      <table>
+        <thead><tr><th>when</th><th>from</th><th>net</th><th>amount</th><th>incoming tx</th><th>status / payout</th></tr></thead>
+        <tbody id="rows"><tr><td colspan="6" class="mut">unlock to load operations.</td></tr></tbody>
+      </table>
+    </div>
+
+    <div class="note">this panel controls the receiving wallet and settings — treat the admin key like a password. serve this over HTTPS, set the key via the <span class="mono">ADMIN_KEY</span> env var, and never expose this page publicly. payouts to users are done by you from your own wallet and recorded here only as an audit trail; the panel never holds keys or moves funds itself.</div>
+  </div>
 </div>
 
 <script>
 {
-const $=s=>document.querySelector(s);
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const EXP={ethereum:"https://etherscan.io",arbitrum:"https://arbiscan.io",optimism:"https://optimistic.etherscan.io",base:"https://basescan.org",bnb:"https://bscscan.com",polygon:"https://polygonscan.com",avalanche:"https://snowtrace.io"};
+const CIDCHAIN={1:"ethereum",42161:"arbitrum",10:"optimism",8453:"base",56:"bnb",137:"polygon",43114:"avalanche"};
 const short=h=>h?h.slice(0,8)+"…"+h.slice(-6):"";
-let timer=null;
-function key(){return $("#key").value.trim();}
+let timer=null, settings=null;
+const key=()=>$("#key").value.trim();
+const H=()=>({"x-admin-key":key(),"Content-Type":"application/json"});
 function msg(t,k=""){$("#msg").textContent=t;$("#msg").className="msg "+k;}
 
-async function load(){
+async function unlock(){
   if(!key())return msg("enter the admin key","err");
   try{
-    const r=await fetch("/api/operations",{headers:{"x-admin-key":key()}});
-    if(r.status===403)return msg("invalid admin key, or admin key not set on the server","err");
-    const ops=await r.json();
-    render(ops); msg(ops.length+" operation(s) · "+new Date().toLocaleTimeString(),"ok");
-  }catch(e){ msg("could not reach backend: "+e.message,"err"); }
+    const r=await fetch("/api/settings",{headers:H()});
+    if(r.status===403)return msg("invalid admin key, or no backend / key not set on server","err");
+    if(!r.ok)return msg("error loading settings ("+r.status+")","err");
+    settings=await r.json();
+    $("#panel").style.display="block"; $("#state").textContent="unlocked";
+    fillSettings(); await loadOps(); msg("");
+  }catch(e){ msg("could not reach backend — the admin panel needs the Node server running (not static hosting): "+e.message,"err"); }
 }
-function render(ops){
+function fillSettings(){
+  $("#opAddr").value=settings.operatorAddress||"";
+  $("#minZro").value=settings.minZro; $("#fee").value=settings.manualFeePct;
+  $("#price").value=settings.tokenPriceUsd; $("#launch").value=settings.launchDate||"";
+  $("#enabled").checked=settings.enabled!==false;
+  const tb=$("#tokens");
+  tb.innerHTML=(settings.chains||[]).map(c=>{const t=(settings.tokens||{})[c.cid]||{addr:"",dec:18};
+    return `<tr class="tokrow"><td>${esc(c.name)} <span class="mut small">· ${c.cid}</span></td>
+      <td><input data-cid="${c.cid}" class="taddr mono" placeholder="0x… (blank = disabled)" value="${esc(t.addr||"")}" /></td>
+      <td><input data-cid="${c.cid}" class="tdec mono" type="number" min="0" value="${t.dec!=null?t.dec:18}" /></td></tr>`;}).join("");
+  renderSummary();
+}
+function renderSummary(ops){
+  $("#sState").className="pill "+(settings.enabled!==false?"on":"off");
+  $("#sState").textContent=settings.enabled!==false?"live":"paused";
+  if(ops){const total=ops.reduce((s,o)=>s+(+o.amount||0),0);
+    $("#sTotal").textContent=total.toLocaleString(undefined,{maximumFractionDigits:2});
+    $("#sPending").textContent=ops.filter(o=>o.status!=="sent").length;
+    $("#sCount").textContent=ops.length;}
+}
+async function save(){
+  const tokens={};
+  $$(".taddr").forEach(i=>{const cid=i.dataset.cid;tokens[cid]={addr:i.value.trim()};});
+  $$(".tdec").forEach(i=>{const cid=i.dataset.cid;tokens[cid]=Object.assign(tokens[cid]||{},{dec:Number(i.value)});});
+  const body={operatorAddress:$("#opAddr").value.trim(),minZro:Number($("#minZro").value),
+    manualFeePct:Number($("#fee").value),tokenPriceUsd:Number($("#price").value),
+    launchDate:$("#launch").value,enabled:$("#enabled").checked,tokens};
+  try{
+    const r=await fetch("/api/settings",{method:"PUT",headers:H(),body:JSON.stringify(body)});
+    const j=await r.json();
+    if(!r.ok)return msg(j.error||"save failed","err");
+    settings=j; fillSettings(); msg("settings saved ✓ — the live site now uses these values","ok");
+  }catch(e){ msg("save error: "+e.message,"err"); }
+}
+async function loadOps(){
+  try{
+    const r=await fetch("/api/operations",{headers:H()});
+    if(!r.ok)return;
+    const ops=await r.json(); renderRows(ops); renderSummary(ops);
+  }catch{}
+}
+function renderRows(ops){
   const tb=$("#rows");
   if(!ops.length){tb.innerHTML='<tr><td colspan="6" class="mut">no operations yet.</td></tr>';return;}
-  tb.innerHTML=ops.map(o=>{
-    const exp=EXP[o.chain]||EXP.ethereum;
-    const txlink=`<a href="${exp}/tx/${esc(o.txHash)}" target="_blank" rel="noopener">${esc(short(o.txHash))} ↗</a>`;
+  tb.innerHTML=ops.map(o=>{const exp=EXP[o.chain]||EXP.ethereum;
+    const tx=`<a href="${exp}/tx/${esc(o.txHash)}" target="_blank" rel="noopener">${esc(short(o.txHash))} ↗</a>`;
     const payout=o.payoutTxHash?`<div class="small mut">payout: ${esc(short(o.payoutTxHash))}</div>`:"";
     return `<tr>
       <td class="small mut">${new Date(o.createdAt).toLocaleString()}</td>
       <td class="mono small">${esc(o.sender||"")}<div class="small mut">${esc((o.from||"").slice(0,14))}…</div></td>
-      <td>${esc(o.chain)}</td>
-      <td class="mono">${Number(o.amount).toLocaleString()} ZRO</td>
-      <td class="mono small">${txlink}</td>
-      <td>
-        <span class="st ${esc(o.status)}">${esc(o.status)}</span>${payout}
-        <div class="row2">
-          <input placeholder="payout tx hash" data-id="${esc(o.id)}" class="pay" />
-          <button data-id="${esc(o.id)}" class="mark">mark sent</button>
-        </div>
-      </td></tr>`;
-  }).join("");
-  tb.querySelectorAll(".mark").forEach(b=>b.onclick=()=>fulfill(b.dataset.id));
+      <td>${esc(o.chain)}</td><td class="mono">${(+o.amount).toLocaleString()} ZRO</td>
+      <td class="mono small">${tx}</td>
+      <td><span class="st ${esc(o.status)}">${esc(o.status)}</span>${payout}
+        <div class="row2"><input placeholder="payout tx hash" class="pay" data-id="${esc(o.id)}" />
+        <button class="mark" data-id="${esc(o.id)}">mark sent</button></div></td></tr>`;}).join("");
+  $$(".mark").forEach(b=>b.onclick=()=>fulfill(b.dataset.id));
 }
 async function fulfill(id){
   const inp=document.querySelector(`.pay[data-id="${CSS.escape(id)}"]`);
-  const payoutTxHash=inp?inp.value.trim():"";
   try{
-    const r=await fetch(`/api/operations/${encodeURIComponent(id)}/fulfill`,{
-      method:"POST",headers:{"Content-Type":"application/json","x-admin-key":key()},
-      body:JSON.stringify({status:"sent",payoutTxHash})});
+    const r=await fetch(`/api/operations/${encodeURIComponent(id)}/fulfill`,{method:"POST",headers:H(),
+      body:JSON.stringify({status:"sent",payoutTxHash:inp?inp.value.trim():""})});
     if(!r.ok){const e=await r.json();return msg(e.error||"failed","err");}
-    msg("marked sent","ok"); load();
+    msg("marked sent","ok"); loadOps();
   }catch(e){ msg("error: "+e.message,"err"); }
 }
-$("#load").onclick=load;
+$("#login").onclick=unlock;
+$("#key").onkeydown=e=>e.key==="Enter"&&unlock();
+$("#save").onclick=save;
+$("#reload").onclick=unlock;
 $("#auto").onclick=()=>{ if(timer){clearInterval(timer);timer=null;$("#auto").textContent="auto-refresh: off";}
-  else{timer=setInterval(load,10000);$("#auto").textContent="auto-refresh: on";load();} };
-$("#key").onkeydown=e=>e.key==="Enter"&&load();
+  else{timer=setInterval(loadOps,10000);$("#auto").textContent="auto-refresh: on";loadOps();} };
 }
 </script>
 </body>

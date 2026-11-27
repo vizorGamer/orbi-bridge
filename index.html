@@ -563,7 +563,8 @@ function renderRoute(){
   $("#minWarn").classList.toggle("hide",!below);
   // cta state
   const b=$("#bridgeBtn");
-  if(!S.account){b.disabled=false;b.textContent="connect wallet";}
+  if(CFG.enabled===false){b.disabled=true;b.textContent="deposits paused";}
+  else if(!S.account){b.disabled=false;b.textContent="connect wallet";}
   else if(!(amt>0)){b.disabled=true;b.textContent="enter an amount";}
   else if(below){b.disabled=true;b.textContent=`minimum ${CFG.MIN} ZRO`;}
   else if(S.bal!=null && amt>S.bal){b.disabled=true;b.textContent="insufficient ZRO";}
@@ -771,8 +772,27 @@ $$(".tabs button").forEach(b=>b.onclick=()=>{
   $$("[data-pane]").forEach(p=>p.classList.toggle("hide",p.dataset.pane!==b.dataset.tab));
 });
 
-$("#minWarn").textContent=`minimum ${CFG.MIN} ZRO per operation`;
-$("#opAddr").textContent=isAddr(CFG.OPERATOR)?CFG.OPERATOR:"not set yet";
+function refreshConfigUI(){
+  $("#minWarn").textContent=`minimum ${CFG.MIN} ZRO per operation`;
+  $("#opAddr").textContent=isAddr(CFG.OPERATOR)?CFG.OPERATOR:"not set yet";
+}
+// read live settings from the backend (operator wallet, token addresses, min, fee, pause)
+async function loadConfig(){
+  try{
+    const r=await fetch("/api/config",{cache:"no-store"});
+    if(!r.ok) return;
+    const c=await r.json();
+    if(isAddr(c.operatorAddress)) CFG.OPERATOR=c.operatorAddress;
+    if(c.minZro) CFG.MIN=Number(c.minZro);
+    if(c.manualFeePct!=null) CFG.manualFee=Number(c.manualFeePct);
+    if(c.tokenPriceUsd) CFG.price=Number(c.tokenPriceUsd);
+    if(c.destChain) CFG.dest=c.destChain;
+    if(c.launchDate) CFG.launch=c.launchDate;
+    CFG.enabled = c.enabled!==false;
+    if(c.tokens) for(const cid in c.tokens){ if(TOKENS[cid]){ const t=c.tokens[cid]; if(t.addr) TOKENS[cid].addr=t.addr; if(t.dec!=null) TOKENS[cid].dec=Number(t.dec); } }
+  }catch{}
+}
+refreshConfigUI();
 
 // try silent reconnect
 (async()=>{
@@ -780,7 +800,8 @@ $("#opAddr").textContent=isAddr(CFG.OPERATOR)?CFG.OPERATOR:"not set yet";
   if(p){try{const a=await p.request({method:"eth_accounts"});if(a&&a[0]){S.provider=p;S.account=a[0];onChain(parseInt(await p.request({method:"eth_chainId"}),16));p.on&&p.on("accountsChanged",x=>{S.account=x[0]||null;x[0]?afterConnect():disconnect();});p.on&&p.on("chainChanged",c=>onChain(parseInt(c,16)));afterConnect();}}catch{}}
 })();
 
-renderBand();readGas().then(render);
+renderBand();
+loadConfig().then(()=>{ refreshConfigUI(); readGas().then(render); });
 loadOps(); setInterval(loadOps,20000);
 }
 </script>
