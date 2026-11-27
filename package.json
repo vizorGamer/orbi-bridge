@@ -1,0 +1,12 @@
+{
+  "name": "orbi-bridge",
+  "version": "1.0.0",
+  "private": true,
+  "description": "orbi bridge — ZRO custodial intermediation (manual processing)",
+  "scripts": {
+    "start": "node backend/server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

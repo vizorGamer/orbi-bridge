@@ -1,0 +1,12 @@
+# Render Blueprint — one-click deploy of the Node version (site + API + admin panel)
+# https://render.com → New → Blueprint → pick the vizorGamer/orbi-bridge repo
+services:
+  - type: web
+    name: orbi-bridge
+    runtime: node
+    plan: free
+    buildCommand: npm install
+    startCommand: node backend/server.js
+    envVars:
+      - key: ADMIN_KEY
+        sync: false        # Render asks you to type the secret at deploy time
