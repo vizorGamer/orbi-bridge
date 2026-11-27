@@ -7,12 +7,12 @@
   "destChain": "Zero Chain",
   "enabled": true,
   "tokens": {
-    "1":     { "sym": "ZRO", "addr": "", "dec": 18 },
-    "42161": { "sym": "ZRO", "addr": "", "dec": 18 },
-    "10":    { "sym": "ZRO", "addr": "", "dec": 18 },
-    "8453":  { "sym": "ZRO", "addr": "", "dec": 18 },
-    "56":    { "sym": "ZRO", "addr": "", "dec": 18 },
-    "137":   { "sym": "ZRO", "addr": "", "dec": 18 },
-    "43114": { "sym": "ZRO", "addr": "", "dec": 18 }
+    "1":     { "sym": "ZRO", "addr": "0x6985884C4392D348587B19cb9eAAf157F13271cd", "dec": 18 },
+    "42161": { "sym": "ZRO", "addr": "0x6985884C4392D348587B19cb9eAAf157F13271cd", "dec": 18 },
+    "10":    { "sym": "ZRO", "addr": "0x6985884C4392D348587B19cb9eAAf157F13271cd", "dec": 18 },
+    "8453":  { "sym": "ZRO", "addr": "0x6985884C4392D348587B19cb9eAAf157F13271cd", "dec": 18 },
+    "56":    { "sym": "ZRO", "addr": "0x6985884C4392D348587B19cb9eAAf157F13271cd", "dec": 18 },
+    "137":   { "sym": "ZRO", "addr": "0x6985884C4392D348587B19cb9eAAf157F13271cd", "dec": 18 },
+    "43114": { "sym": "ZRO", "addr": "0x6985884C4392D348587B19cb9eAAf157F13271cd", "dec": 18 }
   }
 }
